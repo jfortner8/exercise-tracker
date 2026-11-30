@@ -23,6 +23,7 @@ Your checklist for the App Store (and later Google Play). The app is **free**, w
 - The tips card stays hidden in the app until these exist, so the build doesn't have to wait for this step.
 
 ## 3. New build
+- [ ] Claude, before the build: remove `expo.install.exclude` from `apps/mobile/package.json` and run `npx expo install --fix`. That list holds back Expo's SDK 58.1 updates, which would change the native fingerprint and stop over-the-air updates reaching the build friends already have.
 - [ ] After the icon is in (and anything else native), run **GitHub → Actions → EAS → Run workflow → `ios-testflight`**. It builds on EAS (about 5–25 minutes) and uploads to TestFlight on its own.
 - [ ] Install it from the TestFlight app. Open the app twice to pick up any over-the-air updates published since.
 - [ ] Try a tip with a **sandbox** Apple account (App Store Connect → Users and Access → Sandbox → Test Accounts). Sandbox purchases aren't charged.
