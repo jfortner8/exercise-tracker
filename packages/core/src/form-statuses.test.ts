@@ -10,4 +10,8 @@ describe("formStatuses", () => {
     expect(formStatuses("partial")).toEqual(["planned", "completed", "partial"]);
     expect(formStatuses("skipped")).toEqual(["planned", "completed", "skipped"]);
   });
+  it("offers only Planned for a future day", () => {
+    expect(formStatuses("planned", true)).toEqual(["planned"]);
+    expect(formStatuses("completed", true)).toEqual(["planned", "completed"]);
+  });
 });

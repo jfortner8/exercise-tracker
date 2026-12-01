@@ -212,7 +212,8 @@ function WorkoutCard({
           </View>
         ) : (
           <View style={{ marginTop: 6 }}>
-            <Button title="✓ Done" onPress={() => setQuick(true)} />
+            {/* Not for a day that hasn't come yet. */}
+            {(!today || w.date <= today) && <Button title="✓ Done" onPress={() => setQuick(true)} />}
             {status === "needs_review" && <Button title="Did something else…" variant="secondary" onPress={() => open("substituted")} />}
             <Button title="Skipped…" variant="secondary" onPress={() => setSkipping(true)} />
             {/* Missed (red) for today too, not just once the day is over; Skipped is the excused one. */}

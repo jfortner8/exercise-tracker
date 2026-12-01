@@ -337,6 +337,7 @@ export function WorkoutForm({
   // A new workout on a past day was most likely done, so it starts as Completed; today and later start as Planned.
   // Follows the date until the user picks a status themselves.
   const statusForDay = (d: string): Workout["status"] => (d < format(new Date(), "yyyy-MM-dd") ? "completed" : "planned");
+  const isFuture = (d: string) => d > format(new Date(), "yyyy-MM-dd");
   const [status, setStatus] = useState<Workout["status"]>(() => presetStatus ?? workout?.status ?? statusForDay(date));
   const [initialStatus] = useState(status);
   const [statusChosen, setStatusChosen] = useState(!!workout || !!presetStatus);
@@ -513,7 +514,10 @@ export function WorkoutForm({
             value={day}
             onChange={(e) => {
               setDay(e.target.value);
-              if (!statusChosen && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) chooseStatus(statusForDay(e.target.value));
+              const next = e.target.value;
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) return;
+              // A future day can't be done yet, so a Completed choice goes back to Planned.
+              if (!statusChosen || (isFuture(next) && status === "completed")) chooseStatus(statusForDay(next));
             }}
             required
           />
@@ -650,9 +654,10 @@ export function WorkoutForm({
         }}
       />
 
+      {formStatuses(initialStatus, isFuture(day)).length > 1 && (
       <Field label="Status">
         <div className="flex flex-wrap gap-1.5">
-          {formStatuses(initialStatus).map((s) => (
+          {formStatuses(initialStatus, isFuture(day)).map((s) => (
             <button
               type="button"
               key={s}
@@ -670,6 +675,7 @@ export function WorkoutForm({
           ))}
         </div>
       </Field>
+      )}
 
       {canRepeat && (
         <div className="space-y-2">

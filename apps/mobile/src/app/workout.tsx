@@ -179,7 +179,8 @@ function WorkoutForm({
 
   function changeDay(next: string) {
     setDay(next);
-    if (!statusChosen) chooseStatus(statusForDay(next, today));
+    // A future day can't be done yet, so a Completed choice goes back to Planned.
+    if (!statusChosen || (next > today && status === "completed")) chooseStatus(statusForDay(next, today));
   }
 
   async function save() {
@@ -281,9 +282,10 @@ function WorkoutForm({
         }}
       />
 
+      {formStatuses(initialStatus, day > today).length > 1 && (
       <Chips
         label="Status"
-        options={formStatuses(initialStatus).map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+        options={formStatuses(initialStatus, day > today).map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
         value={status}
         onChange={(s) => {
           if (!s) return;
@@ -291,6 +293,7 @@ function WorkoutForm({
           setStatusChosen(true);
         }}
       />
+      )}
 
       {canRepeat && (
         <>

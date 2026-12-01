@@ -34,7 +34,8 @@ export const STATUS_LABEL: Record<WorkoutStatus | "needs_review", string> = {
  * than planned is still Completed (the real numbers go in "What you did"). A workout saved
  * earlier with one of the others keeps it as a third choice, so editing doesn't silently change it.
  */
-export function formStatuses(current: WorkoutStatus): WorkoutStatus[] {
-  const base: WorkoutStatus[] = ["planned", "completed"];
+export function formStatuses(current: WorkoutStatus, future = false): WorkoutStatus[] {
+  // A day that hasn't come yet can only be planned.
+  const base: WorkoutStatus[] = future ? ["planned"] : ["planned", "completed"];
   return base.includes(current) ? base : [...base, current];
 }
