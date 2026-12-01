@@ -1,12 +1,14 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { QueryClient } from "@tanstack/react-query";
+import { focusManager, QueryClient, useQueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { format } from "date-fns";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import type { MeResponse } from "@et/core/api-types";
 import { ApiError } from "@/api/client";
 import { cacheStorage } from "@/api/storage";
 import { SessionProvider, useSession } from "@/auth/session";
@@ -35,6 +37,38 @@ const queryClient = new QueryClient({
 
 const persister = createAsyncStoragePersister({ storage: cacheStorage, key: "query-cache" });
 
+// React Native has no window focus, so tell the query client when the app comes back to the
+// foreground: stale data (including "today" in /me) then refreshes, instead of waiting for a remount.
+if (Platform.OS !== "web") {
+  AppState.addEventListener("change", (s) => focusManager.setFocused(s === "active"));
+}
+
+/**
+ * "Today" comes from the server (/me), so it would stay on yesterday until /me is fetched again.
+ * When the phone's date moves past it (midnight with the app open, or reopened the next morning),
+ * refresh /me and the calendar.
+ */
+function useNewDay() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const check = () => {
+      if (AppState.currentState !== "active") return;
+      const today = qc.getQueryData<MeResponse>(["me"])?.today;
+      if (today && format(new Date(), "yyyy-MM-dd") > today) {
+        void qc.invalidateQueries({ queryKey: ["me"] });
+        void qc.invalidateQueries({ queryKey: ["calendar"] });
+      }
+    };
+    check();
+    const timer = setInterval(check, 60_000);
+    const sub = AppState.addEventListener("change", (s) => s === "active" && check());
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [qc]);
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -51,6 +85,7 @@ export default function RootLayout() {
 function Navigator() {
   const { status } = useSession();
   const t = useTheme();
+  useNewDay();
   useEffect(() => {
     if (status !== "loading") SplashScreen.hideAsync().catch(() => {});
   }, [status]);
