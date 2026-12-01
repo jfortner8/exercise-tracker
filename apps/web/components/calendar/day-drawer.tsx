@@ -285,7 +285,7 @@ export function DayDrawer({
                     </div>
                   )}
                   <div className={cx("mt-3 flex flex-wrap gap-1.5", quick === w.id && "hidden")}>
-                    {status === "planned" && (
+                    {status === "planned" && (!today || w.date <= today) && (
                       <Button size="sm" variant="primary" onClick={() => setQuick(w.id)}>
                         <Check className="size-3.5" /> Done
                       </Button>
