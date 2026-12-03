@@ -50,8 +50,9 @@ The phone app (`apps/mobile`, Expo) does everything the website does, sold as a 
      - `com.jfortner8.exercisetracker.tip.large` ($9.99)
    - Google Play Console, later: a payments profile, then the same three ids as one-time products.
    - The tips card stays hidden until the store returns the products, so the build can ship before this is done.
-2. [ ] **One new build** for `expo-iap` and the new app icon together (Actions → EAS → `ios-testflight`). Test a tip with a sandbox Apple account in TestFlight; it isn't charged.
-3. [ ] Release: store icon (1024 px), screenshots, privacy labels; free app on both stores (see the pricing decision); Google Play ($25 fee; new personal accounts need a 12-tester, 14-day closed test)
+2. [ ] **Duration wheels (before the build):** add `@react-native-picker/picker` (native) and replace the phone's Duration, Warm-up and Cool-down text boxes with wheels like Apple Fitness's interval picker: hours / minutes, plus seconds for warm-up, cool-down and actual results. iOS uses three native `Picker` wheels side by side; Android's `Picker` is a dropdown, so it gets JS wheels with the same layout. The website keeps the typed box (`45`, `1h30`, `30m`, `1:30` = h:mm in Duration).
+3. [ ] **One new build** for `expo-iap`, the new app icon and the duration wheels together (Actions → EAS → `ios-testflight`). Test a tip with a sandbox Apple account in TestFlight; it isn't charged.
+4. [ ] Release: store icon (1024 px), screenshots, privacy labels; free app on both stores (see the pricing decision); Google Play ($25 fee; new personal accounts need a 12-tester, 14-day closed test)
 
 ## Parity checklist (tick on a real device before public release)
 Sign-in flows · month and week calendar · day sheet · workout form · Quick Done · drag and swap · copy week · benchmarks · leaderboards · friends and clubs · injuries · routines · sports · weight · settings · calendar feed · delete account

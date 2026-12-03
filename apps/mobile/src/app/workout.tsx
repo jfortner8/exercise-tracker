@@ -194,7 +194,7 @@ function WorkoutForm({
     if (taken) return setError(`You already have "${taken.name}". Pick another name.`);
     if (canRepeat && repeating && !repeat.weekdays.length) return setError("Pick at least one day to repeat on.");
     const bad = [...unreadableDurations(planned), ...(showActual ? unreadableDurations(actual) : [])];
-    if (bad.length) return setError(`Can't read ${[...new Set(bad)].join(", ").toLowerCase()}. Use minutes (45) or a time (87:45).`);
+    if (bad.length) return setError(`Can't read ${[...new Set(bad)].join(", ").toLowerCase()}. Try minutes (45), 1h30 or 30m.`);
 
     const input: WorkoutInput = {
       id: workout?.id,
