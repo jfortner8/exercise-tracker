@@ -11,10 +11,13 @@ import {
   distanceUnit,
   formatDuration,
   formatStartTime,
+  formatDurationInput,
   formatMinutesInput,
   intervalTotalSec,
   parseMinutesInput,
+  parseStartTimeInput,
   repeatDates,
+  START_TIME_RE,
 } from "@et/core/domain";
 import { WORKOUT_TYPES, type Clock, type Injury, type Routine, type Units, type Workout } from "@et/core/types";
 import { activityKey, activityMeta, applyActivity, autoTitle, DISTANCE_TYPES, titleIsAuto, type ActivityKey } from "@et/core/activities";
@@ -41,17 +44,48 @@ import {
 
 const num = (s: string) => (s.trim() === "" || isNaN(Number(s)) ? undefined : Number(s));
 
-/** Minutes field that also takes 87:45 / 1:27:45, with a live preview of how it was read. */
+/**
+ * Start time as typed text, shown on the user's own clock. The browser's time box follows the
+ * computer's region instead, so a 24-hour user still got AM/PM. Reports "HH:mm" once it reads,
+ * otherwise the raw text (the save checks it).
+ */
+function StartTimeInput({ value, onChange, clock }: { value: string; onChange: (v: string) => void; clock?: Clock }) {
+  const shown = (v: string) => (START_TIME_RE.test(v) ? formatStartTime(v, clock) : v);
+  const [text, setText] = useState(shown(value));
+  // Follow changes made outside the box (Clear, "Change to …").
+  if (parseStartTimeInput(text) !== value && text !== value) setText(shown(value));
+  const bad = parseStartTimeInput(text) === null;
+  return (
+    <Input
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(parseStartTimeInput(e.target.value) ?? e.target.value);
+      }}
+      onBlur={() => setText(shown(value))}
+      placeholder={clock === "24h" ? "18:30" : "6:30 PM"}
+      aria-invalid={bad || undefined}
+      className={cx("min-w-0 tabular-nums", bad && "border-danger focus:border-danger")}
+    />
+  );
+}
+
+/**
+ * Minutes field that also takes 87:45, 1:27:45 and 1h30 / 30m / 90s, with a live preview of how it
+ * was read. `twoPart="hm"` reads "1:30" as hours:minutes (a workout's length).
+ */
 export function MinutesInput({
   value,
   onChange,
   placeholder,
+  twoPart = "ms",
 }: {
   value: string;
   onChange: (e: { target: { value: string } }) => void;
   placeholder?: string;
+  twoPart?: "ms" | "hm";
 }) {
-  const sec = parseMinutesInput(value);
+  const sec = parseMinutesInput(value, twoPart);
   const bad = sec != null && Number.isNaN(sec);
   return (
     <>
@@ -65,7 +99,7 @@ export function MinutesInput({
       />
       {sec != null && (
         <span className={cx("text-xs", bad ? "text-danger" : "text-muted")} aria-live="polite">
-          {bad ? "Can't read that. Try 45, 87:45 or 1:27:45" : `= ${describeDuration(sec)}`}
+          {bad ? `Can't read that. Try 45, 1h30 or ${twoPart === "hm" ? "1:30" : "87:45"}` : `= ${describeDuration(sec)}`}
         </span>
       )}
     </>
@@ -89,7 +123,7 @@ function DetailsFields({
   const set = (k: keyof DetailsDraft) => (e: { target: { value: string } }) => onChange({ ...value, [k]: e.target.value });
   const [showIntervals, setShowIntervals] = useState(!!(value.reps || value.workSec));
   const total = intervalTotalSec(fromDraft(value, units)?.intervals);
-  const duration = minutesField(value.durationMin);
+  const duration = minutesField(value.durationMin, "hm");
   // Duration is the whole session; intervals are the structure inside it. Show any gap rather than forcing a match.
   const gap = total && duration ? duration - total : 0;
 
@@ -99,11 +133,12 @@ function DetailsFields({
         <ExerciseRows value={value.exercises} onChange={(exercises) => onChange({ ...value, exercises })} units={units} />
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Duration (min)">
+        <Field label="Duration">
           <MinutesInput
             value={value.durationMin}
             onChange={set("durationMin")}
-            placeholder={total ? formatMinutesInput(total) : "45 or 87:45"}
+            twoPart="hm"
+            placeholder={total ? formatDurationInput(total) : "45, 1h30 or 1:30"}
           />
         </Field>
         {/* Only where you cover ground; still shown if an older workout already has one, so it can be cleared. */}
@@ -431,9 +466,13 @@ export function WorkoutForm({
       setError("Pick at least one day to repeat on.");
       return;
     }
+    if (startTime && !START_TIME_RE.test(startTime)) {
+      setError(clock === "24h" ? "Can't read the start time. Try 18:30." : "Can't read the start time. Try 6:30 PM.");
+      return;
+    }
     const bad = [...unreadableDurations(planned), ...(showActual ? unreadableDurations(actual) : [])];
     if (bad.length) {
-      setError(`Can't read ${[...new Set(bad)].join(", ").toLowerCase()}. Use minutes (45) or a time (87:45, 1:27:45).`);
+      setError(`Can't read ${[...new Set(bad)].join(", ").toLowerCase()}. Try minutes (45), 1h30 or 30m.`);
       return;
     }
     const input: WorkoutInput = {
@@ -627,7 +666,7 @@ export function WorkoutForm({
         </Field>
         <Field label="Start time (optional)">
           <div className="flex items-center gap-1">
-            <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="min-w-0" />
+            <StartTimeInput value={startTime} onChange={setStartTime} clock={clock} />
             {startTime && (
               <button
                 type="button"

@@ -127,6 +127,8 @@ export function TimeField({ label, value, onChange, clock }: { label: string; va
           value={timeToDate(value)}
           mode="time"
           display="compact"
+          // iOS follows the phone's region, not the app's clock setting; a locale picks 24-hour or AM/PM.
+          locale={clock === "24h" ? "en-GB" : "en-US"}
           accentColor={t.accentInk}
           themeVariant={scheme === "dark" ? "dark" : "light"}
           onChange={set}

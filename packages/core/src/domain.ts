@@ -132,14 +132,40 @@ export function clockEntryError(value: string): string | null {
  * clock style is minutes:seconds or hours:minutes:seconds ("87:45", "1:27:45", 44'12").
  * Returns seconds, undefined when empty, or NaN when it can't be read.
  */
-export function parseMinutesInput(input: string): number | undefined {
-  const t = input.trim().replace(/["”]/g, "").replace(/['’]/g, ":").replace(/:$/, "");
+const UNIT_SEC: Record<string, number> = { h: 3600, hr: 3600, hrs: 3600, hour: 3600, hours: 3600, m: 60, min: 60, mins: 60, minute: 60, minutes: 60, s: 1, sec: 1, secs: 1, second: 1, seconds: 1 };
+
+/** "1h30", "30m", "1h 30m 15s", "1.5h", "90s" -> seconds; NaN if it isn't that shape. */
+function parseUnits(t: string): number {
+  const re = /(\d+(?:\.\d+)?)\s*([a-z]*)\s*/gy;
+  let total = 0;
+  let last = Infinity; // each part must be a smaller unit than the one before
+  let m: RegExpExecArray | null;
+  let used = 0;
+  while ((m = re.exec(t))) {
+    const unit = m[2] ? UNIT_SEC[m[2]] : last === 3600 ? 60 : last === 60 ? 1 : undefined; // "1h30" = 1 h 30 min
+    if (!unit || unit >= last) return NaN;
+    total += Number(m[1]) * unit;
+    last = unit;
+    used = re.lastIndex;
+  }
+  return used === t.length && used > 0 ? Math.round(total) : NaN;
+}
+
+/**
+ * A typed duration -> seconds; undefined when blank, NaN when unreadable.
+ * "45" is minutes; "1h30", "30m", "90s" say their units; "1:27:45" is h:mm:ss.
+ * Two parts ("1:30") are minutes:seconds, or hours:minutes when `twoPart` is "hm" (a workout's length).
+ */
+export function parseMinutesInput(input: string, twoPart: "ms" | "hm" = "ms"): number | undefined {
+  const t = input.trim().toLowerCase().replace(/["”]/g, "").replace(/['’]/g, ":").replace(/:$/, "");
   if (!t) return undefined;
   if (/^\d+(\.\d+)?$/.test(t)) return Math.round(Number(t) * 60);
+  if (/[a-z]/.test(t)) return parseUnits(t);
   const parts = t.split(":");
   if (parts.length > 3 || parts.some((p) => !/^\d+(\.\d+)?$/.test(p))) return NaN;
   if (parts.slice(1).some((p) => Number(p) >= 60)) return NaN; // seconds/minutes after the first part must be < 60
-  return Math.round(parts.reduce((acc, p) => acc * 60 + Number(p), 0));
+  const sec = Math.round(parts.reduce((acc, p) => acc * 60 + Number(p), 0));
+  return parts.length === 2 && twoPart === "hm" ? sec * 60 : sec;
 }
 
 /** Seconds back into a minutes field: whole minutes as "45", otherwise "87:45". */
@@ -147,6 +173,15 @@ export function formatMinutesInput(sec?: number): string {
   if (!sec) return "";
   const s = Math.round(sec);
   return s % 60 === 0 ? String(s / 60) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Seconds back into a workout's Duration field (read with twoPart "hm"): "45", "1:30", "52m 37s". */
+export function formatDurationInput(sec?: number): string {
+  if (!sec) return "";
+  const s = Math.round(sec);
+  const [h, m, r] = [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60];
+  if (r) return [h && `${h}h`, m && `${m}m`, `${r}s`].filter(Boolean).join(" ");
+  return h ? `${h}:${String(m).padStart(2, "0")}` : String(m);
 }
 
 /** Plain-language duration for previews: 5265 -> "1 h 27 min 45 s". */
@@ -173,6 +208,26 @@ export function formatStartTime(hhmm: string, clock: "12h" | "24h" = "12h"): str
   const [h, m] = hhmm.split(":").map(Number);
   if (clock === "24h") return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/**
+ * A typed start time -> "HH:mm". "" for blank, null if it can't be read.
+ * Accepts "18:30", "6:30 pm", "6.30pm", "630", "1830", "7", "7am", "12am" (midnight).
+ */
+export function parseStartTimeInput(input: string): string | null {
+  const t = input.trim().toLowerCase().replace(/\s+/g, "").replace(".", ":");
+  if (!t) return "";
+  const m = /^(\d{1,2})(?::?(\d{2}))?(a|p|am|pm)?$/.exec(t);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2] ?? 0);
+  const ampm = m[3]?.[0];
+  if (min > 59) return null;
+  if (ampm) {
+    if (h < 1 || h > 12) return null;
+    h = (h % 12) + (ampm === "p" ? 12 : 0);
+  } else if (h > 23) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
 }
 
 /** True for a time zone this runtime knows ("America/New_York"). */

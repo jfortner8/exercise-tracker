@@ -2,7 +2,7 @@
  * A workout as a form holds it: strings, in the user's units. Shared by the website's workout form
  * and the phone app's, so both read "87:45" or "135 lb" the same way and save the same thing.
  */
-import { displayToKg, displayToMeters, formatMinutesInput, kgToDisplay, metersToDisplay, parseMinutesInput } from "./domain";
+import { displayToKg, displayToMeters, formatDurationInput, formatMinutesInput, kgToDisplay, metersToDisplay, parseMinutesInput } from "./domain";
 import type { Exercise, Units, WorkoutDetails } from "./types";
 
 /** An exercise as typed: strings, weight in the user's unit. */
@@ -64,7 +64,7 @@ export const INTERVAL_TYPES = new Set(["run", "walk", "swim", "bike", "row"]);
 
 export function toDraft(d: WorkoutDetails | undefined, units: Units): DetailsDraft {
   return {
-    durationMin: formatMinutesInput(d?.durationSec),
+    durationMin: formatDurationInput(d?.durationSec),
     distance: d?.distanceM ? str(metersToDisplay(d.distanceM, units)) : "",
     reps: str(d?.intervals?.reps, 0),
     workSec: str(d?.intervals?.workSec, 0),
@@ -77,9 +77,12 @@ export function toDraft(d: WorkoutDetails | undefined, units: Units): DetailsDra
   };
 }
 
-/** Seconds from a minutes field ("45", "87:45", "1:27:45"), or undefined when it's empty or unreadable. */
-export const minutesField = (s: string) => {
-  const v = parseMinutesInput(s);
+/**
+ * Seconds from a minutes field ("45", "87:45", "1:27:45", "1h30"), or undefined when it's empty or
+ * unreadable. The Duration field passes "hm", so "1:30" there is an hour and a half.
+ */
+export const minutesField = (s: string, twoPart: "ms" | "hm" = "ms") => {
+  const v = parseMinutesInput(s, twoPart);
   return v == null || Number.isNaN(v) ? undefined : v;
 };
 
@@ -92,16 +95,16 @@ export const badHeartRate = (d: DetailsDraft) => {
 
 /** Labels of minutes fields whose text can't be read as a duration. */
 export function unreadableDurations(d: DetailsDraft): string[] {
-  const fields: [string, string][] = [
-    ["Duration", d.durationMin],
-    ["Warm-up", d.warmupMin],
-    ["Cool-down", d.cooldownMin],
+  const fields: [string, string, "ms" | "hm"][] = [
+    ["Duration", d.durationMin, "hm"],
+    ["Warm-up", d.warmupMin, "ms"],
+    ["Cool-down", d.cooldownMin, "ms"],
   ];
-  return fields.filter(([, v]) => Number.isNaN(parseMinutesInput(v))).map(([label]) => label);
+  return fields.filter(([, v, two]) => Number.isNaN(parseMinutesInput(v, two))).map(([label]) => label);
 }
 
 export function fromDraft(d: DetailsDraft, units: Units): WorkoutDetails | undefined {
-  const durationSec = minutesField(d.durationMin);
+  const durationSec = minutesField(d.durationMin, "hm");
   const dist = num(d.distance);
   const intervals = {
     reps: num(d.reps),

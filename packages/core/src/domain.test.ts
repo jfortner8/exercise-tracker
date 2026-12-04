@@ -4,11 +4,13 @@ import {
   calendarResults,
   clockEntry,
   formatStartTime,
+  parseStartTimeInput,
   clockEntryError,
   describeDuration,
   improvementPct,
   describeIntervals,
   displayStatus,
+  formatDurationInput,
   formatMinutesInput,
   parseMinutesInput,
   isMissedDay,
@@ -229,10 +231,43 @@ describe("minutes input", () => {
     expect(parseMinutesInput("  ")).toBeUndefined();
   });
 
+  it("reads units: 1h, 30m, 1h30, 90s", () => {
+    expect(parseMinutesInput("1h")).toBe(3600);
+    expect(parseMinutesInput("30m")).toBe(1800);
+    expect(parseMinutesInput("30 min")).toBe(1800);
+    expect(parseMinutesInput("1h30")).toBe(5400);
+    expect(parseMinutesInput("1H 30M")).toBe(5400);
+    expect(parseMinutesInput("1h 27m 45s")).toBe(5265);
+    expect(parseMinutesInput("52m37")).toBe(52 * 60 + 37);
+    expect(parseMinutesInput("1.5h")).toBe(5400);
+    expect(parseMinutesInput("90s")).toBe(90);
+    expect(parseMinutesInput("2 hours")).toBe(7200);
+  });
+
+  it("reads two parts as hours:minutes for a workout's length", () => {
+    expect(parseMinutesInput("1:30", "hm")).toBe(5400);
+    expect(parseMinutesInput("1:0:0", "hm")).toBe(3600);
+    expect(parseMinutesInput("45", "hm")).toBe(2700);
+    expect(parseMinutesInput("1:75", "hm")).toBeNaN();
+  });
+
+  it("formats a Duration field back so it reads the same way", () => {
+    for (const sec of [2700, 5400, 3600, 52 * 60 + 37, 5265, 45]) {
+      expect(parseMinutesInput(formatDurationInput(sec), "hm")).toBe(sec);
+    }
+    expect(formatDurationInput(5400)).toBe("1:30");
+    expect(formatDurationInput(52 * 60 + 37)).toBe("52m 37s");
+    expect(formatDurationInput(undefined)).toBe("");
+  });
+
   it("rejects what it can't read instead of guessing", () => {
     expect(parseMinutesInput("87:75")).toBeNaN();
     expect(parseMinutesInput("abc")).toBeNaN();
     expect(parseMinutesInput("1:2:3:4")).toBeNaN();
+    expect(parseMinutesInput("30m 1h")).toBeNaN(); // units out of order
+    expect(parseMinutesInput("1h 2h")).toBeNaN();
+    expect(parseMinutesInput("30mm")).toBeNaN();
+    expect(parseMinutesInput("$30M")).toBeNaN();
   });
 
   it("formats back and describes", () => {
@@ -336,6 +371,24 @@ describe("formatStartTime", () => {
   it("uses a 24-hour clock when asked", () => {
     expect(formatStartTime("06:30", "24h")).toBe("06:30");
     expect(formatStartTime("18:05", "24h")).toBe("18:05");
+  });
+});
+
+describe("parseStartTimeInput", () => {
+  it("reads 24-hour and AM/PM times however they're typed", () => {
+    expect(parseStartTimeInput("18:30")).toBe("18:30");
+    expect(parseStartTimeInput("6:30 pm")).toBe("18:30");
+    expect(parseStartTimeInput("6.30PM")).toBe("18:30");
+    expect(parseStartTimeInput("630")).toBe("06:30");
+    expect(parseStartTimeInput("1830")).toBe("18:30");
+    expect(parseStartTimeInput("7")).toBe("07:00");
+    expect(parseStartTimeInput("7am")).toBe("07:00");
+    expect(parseStartTimeInput("12am")).toBe("00:00");
+    expect(parseStartTimeInput("12pm")).toBe("12:00");
+    expect(parseStartTimeInput("")).toBe("");
+  });
+  it("refuses what isn't a time", () => {
+    for (const bad of ["24:00", "7:60", "13pm", "0am", "abc", "7:3"]) expect(parseStartTimeInput(bad)).toBeNull();
   });
 });
 

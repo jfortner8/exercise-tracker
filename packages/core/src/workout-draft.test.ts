@@ -16,7 +16,12 @@ describe("workout drafts", () => {
   });
 
   it("reads durations as minutes or clock times", () => {
-    expect(fromDraft({ ...toDraft(undefined, km), durationMin: "87:45" }, km)?.durationSec).toBe(5265);
+    expect(fromDraft({ ...toDraft(undefined, km), durationMin: "1:27:45" }, km)?.durationSec).toBe(5265);
+    expect(fromDraft({ ...toDraft(undefined, km), durationMin: "1:30" }, km)?.durationSec).toBe(5400); // h:mm for a workout's length
+    expect(fromDraft({ ...toDraft(undefined, km), durationMin: "1h30" }, km)?.durationSec).toBe(5400);
+    expect(fromDraft({ ...toDraft(undefined, km), warmupMin: "1:30" }, km)?.intervals?.warmupSec).toBe(90); // warm-up stays m:ss
+    // A saved duration comes back into the field and reads the same.
+    expect(fromDraft(toDraft({ durationSec: 3157 }, km), km)?.durationSec).toBe(3157);
     expect(fromDraft({ ...toDraft(undefined, km), durationMin: "45" }, km)?.durationSec).toBe(2700);
     expect(unreadableDurations({ ...toDraft(undefined, km), durationMin: "ages" })).toEqual(["Duration"]);
   });

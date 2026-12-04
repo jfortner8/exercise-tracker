@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { DISTANCE_TYPES } from "@et/core/activities";
-import { describeDuration, distanceUnit, formatDuration, formatMinutesInput, intervalTotalSec, parseMinutesInput, weightUnit } from "@et/core/domain";
+import { describeDuration, distanceUnit, formatDuration, formatDurationInput, intervalTotalSec, parseMinutesInput, weightUnit } from "@et/core/domain";
 import { MAX_EXERCISES } from "@et/core/routines";
 import type { Units, Workout } from "@et/core/types";
 import { blankExercise, fromDraft, INTERVAL_TYPES, type DetailsDraft, type ExerciseDraft } from "@et/core/workout-draft";
@@ -9,9 +9,21 @@ import { useTheme } from "@/theme";
 import { Body, Button, Field } from "@/ui";
 import { Row, SmallField } from "@/ui/form";
 
-/** A minutes field that also takes 87:45 or 1:27:45, with how it was read underneath. */
-function MinutesField({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
-  const sec = parseMinutesInput(value);
+/** A minutes field that also takes 87:45, 1:27:45 or 1h30, with how it was read underneath. "hm" reads 1:30 as hours:minutes. */
+function MinutesField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  twoPart = "ms",
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  twoPart?: "ms" | "hm";
+}) {
+  const sec = parseMinutesInput(value, twoPart);
   const bad = sec != null && Number.isNaN(sec);
   return (
     <SmallField
@@ -21,7 +33,7 @@ function MinutesField({ label, value, onChange, placeholder }: { label: string; 
       placeholder={placeholder}
       keyboardType="numbers-and-punctuation"
       bad={bad}
-      hint={sec == null ? undefined : bad ? "Try 45, 87:45 or 1:27:45" : `= ${describeDuration(sec)}`}
+      hint={sec == null ? undefined : bad ? `Try 45, 1h30 or ${twoPart === "hm" ? "1:30" : "87:45"}` : `= ${describeDuration(sec)}`}
     />
   );
 }
@@ -50,7 +62,13 @@ export function DetailsFields({
         <ExerciseList value={value.exercises} onChange={(exercises) => onChange({ ...value, exercises })} units={units} />
       )}
       <Row>
-        <MinutesField label="Duration (min)" value={value.durationMin} onChange={set("durationMin")} placeholder={total ? formatMinutesInput(total) : "45 or 87:45"} />
+        <MinutesField
+          label="Duration"
+          value={value.durationMin}
+          onChange={set("durationMin")}
+          twoPart="hm"
+          placeholder={total ? formatDurationInput(total) : "45 or 1h30"}
+        />
         {(DISTANCE_TYPES.has(type) || value.distance.trim() !== "") && (
           <SmallField label={`Distance (${distanceUnit(units)})`} value={value.distance} onChangeText={set("distance")} keyboardType="decimal-pad" />
         )}
