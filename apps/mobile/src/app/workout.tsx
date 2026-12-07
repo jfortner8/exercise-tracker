@@ -351,7 +351,7 @@ function WorkoutForm({
           <SectionTitle right={fromDraft(planned, units) ? <Button title="Same as plan" variant="link" onPress={() => setActual(planned)} /> : undefined}>
             What you did
           </SectionTitle>
-          <DetailsFields value={actual} onChange={setActual} units={units} type={type} showHeartRate />
+          <DetailsFields value={actual} onChange={setActual} units={units} type={type} showHeartRate actual />
         </>
       ) : (
         <>
