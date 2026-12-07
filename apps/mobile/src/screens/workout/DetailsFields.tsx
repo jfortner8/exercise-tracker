@@ -1,42 +1,14 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { DISTANCE_TYPES } from "@et/core/activities";
-import { describeDuration, distanceUnit, formatDuration, formatDurationInput, intervalTotalSec, parseMinutesInput, weightUnit } from "@et/core/domain";
+import { distanceUnit, formatDuration, intervalTotalSec, weightUnit } from "@et/core/domain";
 import { MAX_EXERCISES } from "@et/core/routines";
 import type { Units, Workout } from "@et/core/types";
 import { blankExercise, fromDraft, INTERVAL_TYPES, type DetailsDraft, type ExerciseDraft } from "@et/core/workout-draft";
 import { useTheme } from "@/theme";
 import { Body, Button, Field } from "@/ui";
+import { DurationField } from "@/ui/duration-field";
 import { Row, SmallField } from "@/ui/form";
-
-/** A minutes field that also takes 87:45, 1:27:45 or 1h30, with how it was read underneath. "hm" reads 1:30 as hours:minutes. */
-function MinutesField({
-  label,
-  value,
-  onChange,
-  placeholder,
-  twoPart = "ms",
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  twoPart?: "ms" | "hm";
-}) {
-  const sec = parseMinutesInput(value, twoPart);
-  const bad = sec != null && Number.isNaN(sec);
-  return (
-    <SmallField
-      label={label}
-      value={value}
-      onChangeText={onChange}
-      placeholder={placeholder}
-      keyboardType="numbers-and-punctuation"
-      bad={bad}
-      hint={sec == null ? undefined : bad ? `Try 45, 1h30 or ${twoPart === "hm" ? "1:30" : "87:45"}` : `= ${describeDuration(sec)}`}
-    />
-  );
-}
 
 /** Plan or actual: exercises (strength), duration, distance, intervals, heart rate, details. */
 export function DetailsFields({
@@ -45,12 +17,15 @@ export function DetailsFields({
   units,
   type,
   showHeartRate = false,
+  actual = false,
 }: {
   value: DetailsDraft;
   onChange: (d: DetailsDraft) => void;
   units: Units;
   type: Workout["type"];
   showHeartRate?: boolean;
+  /** What was actually done: the Duration wheel gets seconds, so a 52:37 run can be exact. */
+  actual?: boolean;
 }) {
   const t = useTheme();
   const set = (k: keyof DetailsDraft) => (v: string) => onChange({ ...value, [k]: v });
@@ -62,13 +37,7 @@ export function DetailsFields({
         <ExerciseList value={value.exercises} onChange={(exercises) => onChange({ ...value, exercises })} units={units} />
       )}
       <Row>
-        <MinutesField
-          label="Duration"
-          value={value.durationMin}
-          onChange={set("durationMin")}
-          twoPart="hm"
-          placeholder={total ? formatDurationInput(total) : "45 or 1h30"}
-        />
+        <DurationField label="Duration" value={value.durationMin} onChange={set("durationMin")} twoPart="hm" seconds={actual} />
         {(DISTANCE_TYPES.has(type) || value.distance.trim() !== "") && (
           <SmallField label={`Distance (${distanceUnit(units)})`} value={value.distance} onChangeText={set("distance")} keyboardType="decimal-pad" />
         )}
@@ -87,8 +56,8 @@ export function DetailsFields({
                 <SmallField label="Rest (sec)" value={value.restSec} onChangeText={set("restSec")} keyboardType="number-pad" placeholder="60" />
               </Row>
               <Row>
-                <MinutesField label="Warm-up (min)" value={value.warmupMin} onChange={set("warmupMin")} />
-                <MinutesField label="Cool-down (min)" value={value.cooldownMin} onChange={set("cooldownMin")} />
+                <DurationField label="Warm-up" value={value.warmupMin} onChange={set("warmupMin")} twoPart="ms" seconds maxHours={5} />
+                <DurationField label="Cool-down" value={value.cooldownMin} onChange={set("cooldownMin")} twoPart="ms" seconds maxHours={5} />
               </Row>
             </View>
           )}
