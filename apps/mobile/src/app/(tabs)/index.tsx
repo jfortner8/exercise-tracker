@@ -125,6 +125,7 @@ export default function CalendarScreen() {
           liftable={liftable}
           onDrop={(w, d) => void moveTo(w, d)}
           onLongPress={openIfSeveral}
+          onSwipe={(n) => setAnchor(stepAnchor(at, view, n))}
           movingFrom={moving?.date ?? copyingWorkout?.date}
         />
       )}
@@ -134,7 +135,7 @@ export default function CalendarScreen() {
         </Text>
       ) : null}
       {profile && range && !moving && !copyingWorkout ? (
-        <Body muted style={{ fontSize: 13, textAlign: "center", marginTop: 8 }}>Hold a planned workout, then drag it to another day.</Body>
+        <Body muted style={{ fontSize: 13, textAlign: "center", marginTop: 8 }}>Swipe sideways to change {view === "week" ? "week" : "month"}. Hold a planned workout, then drag it to another day.</Body>
       ) : null}
       {view === "week" && range && profile ? (
         copying ? (
