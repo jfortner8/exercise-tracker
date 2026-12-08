@@ -70,6 +70,7 @@ export function describeWrite(path: string, method: string): string {
   if (path.endsWith("/resolve")) return "Workout outcome";
   if (path.endsWith("/move") || path.endsWith("/swap")) return "Moved workout";
   if (path.startsWith("/weeks/copy")) return "Copied week";
+  if (path.endsWith("/copy")) return "Copied workout";
   if (path.startsWith("/workouts")) return method === "DELETE" ? "Deleted workout" : "Workout";
   if (path.includes("/goals/")) return "Daily goal";
   if (path.endsWith("/rest")) return "Rest day";

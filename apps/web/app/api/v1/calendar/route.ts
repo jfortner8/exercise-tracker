@@ -8,7 +8,7 @@ import { calendarRange } from "@/lib/services/calendar";
 
 /**
  * GET /api/v1/calendar?from=yyyy-MM-dd&to=yyyy-MM-dd — one calendar screen's data for the app.
- * → { from, to, today, startDate, workouts, days, injuries, benchmarks, results, routines, recent }
+ * → { from, to, today, startDate, workouts, days, injuries, benchmarks, results, streak, routines, recent }
  * The app sends its time zone as X-Time-Zone so "today" is the user's day, not the server's.
  */
 export const GET = api(async ({ req, sub, today }) => {
@@ -17,7 +17,7 @@ export const GET = api(async ({ req, sub, today }) => {
   const t = await today();
   const [startDate, data, routines, recent] = await Promise.all([
     firstEntryDate(sub),
-    calendarRange(sub, range.from, range.to),
+    calendarRange(sub, range.from, range.to, t),
     listRoutines(sub),
     recentWorkouts(sub, t),
   ]);

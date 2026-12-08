@@ -37,6 +37,7 @@ import { HabitIcon } from "../habit-icon";
 import { calendarGoal, goalOnDay, weekGoalTally, type Goal } from "@et/core/goals";
 import { Button, cx } from "../ui";
 import { Sheet } from "../sheet";
+import { streakLabel } from "@et/core/streak";
 import { CopyWeekDialog } from "./copy-week-dialog";
 import { DayDrawer } from "./day-drawer";
 
@@ -57,6 +58,8 @@ export interface CalendarProps {
   startDate: string | null;
   /** Benchmark results in view, flagged if they set a PB at the time. */
   results: DayResult[];
+  /** Days in a row that count, ending today (shown under the calendar). */
+  streak: number;
   /** The user's most recent activities (for the workout form's picker). */
   recent: ActivityKey[];
   /** Saved strength routines (for the workout form). */
@@ -239,6 +242,9 @@ export function CalendarView(props: CalendarProps) {
           ))}
         </div>
       </DndContext>
+      <p className="mt-3 text-center text-sm font-medium text-muted" aria-live="polite">
+        {streakLabel(props.streak)}
+      </p>
 
       {selected && (
         <DayDrawer

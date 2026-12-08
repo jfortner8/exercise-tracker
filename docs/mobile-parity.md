@@ -41,6 +41,8 @@ The phone app (`apps/mobile`, Expo) does everything the website does, sold as a 
 
 - [x] Race distances on PBs (website and app): each completed run, swim, ride or row counts once for the longest common race distance it reaches, 2% slack (`@et/core/race-distances`, `GET /race-distances`)
 - [x] Duration wheels (native, ships with the next build): Duration, Warm-up and Cool-down open a sheet of hours / minutes wheels, plus seconds for warm-up, cool-down and actual results (`src/ui/duration-field.tsx`). iOS uses the system wheels from `@react-native-picker/picker`; Android and the web build use snapping scroll wheels with the same layout. The website keeps the typed box (`45`, `1h30`, `30m`, `1:30` = h:mm in Duration)
+- [x] Streak under the calendar (website and app): "N day streak 🔥" or "No streak yet... Let's get back to it!". Workouts done, rest days, benchmark results and injury days each add 1 (no freezing); today adds once it counts and never breaks it. Worked out on the server from full history (`@et/core/streak`, `streak` on `GET /calendar`)
+- [x] Copy a workout to another day (website: Copy to… in the day drawer; app: Copy… in the day sheet, then tap a day). Copies what was actually done (else the plan): planned for today or later, logged as done on a past day (`@et/core/copy-workout`, `POST /workouts/:date/:id/copy`)
 - [x] Tip jar in the app's Settings (`expo-iap`, native: ships with the next build). Free app; the website has a Buy Me a Coffee link instead
 
 ### Next, in order

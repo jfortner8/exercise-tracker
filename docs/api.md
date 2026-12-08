@@ -56,6 +56,7 @@ None of these need a token. They share a limit of 30 attempts per 10 minutes per
 | DELETE | `/workouts/:date/:id/series` | Deletes this one and the rest of its series that are still planned → `{ deleted }` |
 | POST | `/workouts/:date/:id/move` | `{ toDate }` |
 | POST | `/workouts/:date/:id/swap` | `{ toDate }`. That day's planned workouts move here |
+| POST | `/workouts/:date/:id/copy` | `{ toDate }`. A copy on that day: planned for today or later, logged as done on a past day. → `{ date, id, status }` |
 | POST | `/workouts/:date/:id/quick-done` | `{ timeSec?, distanceM?, extraAs: "warmup" \| "cooldown" }` |
 | POST | `/workouts/:date/:id/resolve` | `{ status: "completed" \| "missed" \| "skipped", reason? }`. `reason` is required for `skipped` |
 | POST | `/weeks/copy` | `{ fromStart, toStart, times }` → `{ copied }` |

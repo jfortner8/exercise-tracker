@@ -28,8 +28,8 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/">["search
     view === "month" ? monthGridRange(anchor, profile.weekStartsOn) : weekRange(anchor, profile.weekStartsOn);
   const [s, e] = [ymd(start), ymd(end)];
 
-  const [{ workouts, days, injuries, benchmarks, results }, startDate, recent, routines] = await Promise.all([
-    calendarRange(user.sub, s, e),
+  const [{ workouts, days, injuries, benchmarks, results, streak }, startDate, recent, routines] = await Promise.all([
+    calendarRange(user.sub, s, e, today),
     firstEntryDate(user.sub),
     recentWorkouts(user.sub, today),
     profile.hasRoutines ? listRoutines(user.sub) : Promise.resolve([]),
@@ -55,6 +55,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/">["search
       profile={profile}
       startDate={startDate}
       results={results}
+      streak={streak}
       recent={recentActivities(recent)}
       routines={routines}
     />
