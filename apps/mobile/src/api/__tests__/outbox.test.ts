@@ -31,6 +31,12 @@ beforeEach(() => {
 });
 
 describe("outbox", () => {
+  it("names copies of a week and of one workout apart", () => {
+    const o = load();
+    expect(o.describeWrite("/weeks/copy", "POST")).toBe("Copied week");
+    expect(o.describeWrite("/workouts/2026-11-23/a/copy", "POST")).toBe("Copied workout");
+  });
+
   it("sends straight away when online", async () => {
     const o = load();
     mockApi.mockResolvedValue({ ok: true });

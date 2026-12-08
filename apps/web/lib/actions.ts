@@ -66,6 +66,9 @@ export async function deleteSeriesFromAction(date: string, workoutId: string) {
 export async function moveWorkoutAction(date: string, workoutId: string, toDate: string) {
   return act((sub) => workouts.moveWorkout(sub, date, workoutId, toDate));
 }
+export async function copyWorkoutAction(date: string, workoutId: string, toDate: string, today: string) {
+  return act((sub) => workouts.copyWorkout(sub, date, workoutId, toDate, today));
+}
 export async function quickDoneAction(date: string, workoutId: string, raw: { timeSec?: number; distanceM?: number; extraAs: ExtraAs }) {
   return act((sub) => workouts.quickDone(sub, date, workoutId, raw));
 }

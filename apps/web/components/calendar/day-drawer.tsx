@@ -1,11 +1,12 @@
 "use client";
 
 import { format, parseISO } from "date-fns";
-import { Ban, Check, HeartPulse, MapPin, Minus, Moon, Repeat, Scale, Star, X, Pencil, Plus, Trash2, Trophy } from "lucide-react";
+import { Ban, Check, Copy, HeartPulse, MapPin, Minus, Moon, Repeat, Scale, Star, X, Pencil, Plus, Trash2, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import {
   addResultAction,
+  copyWorkoutAction,
   deleteSeriesFromAction,
   deleteWorkoutAction,
   markRestDayAction,
@@ -106,6 +107,9 @@ export function DayDrawer({
   const [loggingInjury, setLoggingInjury] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null); // repeating workout id with the delete choice open
   const [quick, setQuick] = useState<string | null>(null); // workout id with the quick "Done" panel open
+  const [copying, setCopying] = useState<string | null>(null); // workout id with "Copy to" open
+  const [copyTo, setCopyTo] = useState("");
+  const [copied, setCopied] = useState<{ id: string; text: string } | null>(null);
   const edit = (w: Workout | "new" | null, status?: Workout["status"]) => {
     setPreset(status);
     setEditing(w);
@@ -306,6 +310,16 @@ export function DayDrawer({
                     )}
                     <Button
                       size="sm"
+                      onClick={() => {
+                        setCopying(copying === w.id ? null : w.id);
+                        setCopyTo("");
+                        setCopied(null);
+                      }}
+                    >
+                      <Copy className="size-3.5" /> Copy to…
+                    </Button>
+                    <Button
+                      size="sm"
                       variant="danger"
                       disabled={pending}
                       aria-label="Delete"
@@ -318,6 +332,43 @@ export function DayDrawer({
                       <Trash2 className="size-3.5" />
                     </Button>
                   </div>
+                  {copying === w.id && (
+                    <form
+                      className="mt-2 flex flex-wrap items-end gap-1.5 rounded-lg bg-surface-2 p-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!copyTo) return;
+                        start(async () => {
+                          const c = await copyWorkoutAction(w.date, w.id, copyTo, today || copyTo);
+                          setCopying(null);
+                          const when = format(parseISO(c.date), "EEE, MMM d");
+                          setCopied({ id: w.id, text: c.status === "planned" ? `Planned for ${when}.` : `Logged as done on ${when}.` });
+                        });
+                      }}
+                    >
+                      <Field label="Copy to">
+                        <Input type="date" value={copyTo} onChange={(e) => setCopyTo(e.target.value)} required autoFocus />
+                      </Field>
+                      <Button size="sm" variant="primary" type="submit" disabled={pending || !copyTo}>
+                        Copy
+                      </Button>
+                      <Button size="sm" variant="ghost" type="button" onClick={() => setCopying(null)}>
+                        Cancel
+                      </Button>
+                      <p className="w-full text-xs text-muted">
+                        {copyTo && today && copyTo < today
+                          ? "A past day: it's logged as done with what you did."
+                          : w.actual
+                            ? "Planned with what you actually did."
+                            : "Planned with the same plan."}
+                      </p>
+                    </form>
+                  )}
+                  {copied?.id === w.id && (
+                    <p className="mt-2 text-xs text-muted" role="status">
+                      {copied.text}
+                    </p>
+                  )}
                   {deleting === w.id && (
                     <div className="mt-2 space-y-2 rounded-lg bg-danger/10 p-2">
                       <div className="text-xs font-medium text-text">Delete this repeating workout?</div>

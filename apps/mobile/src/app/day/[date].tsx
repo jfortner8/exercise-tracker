@@ -13,7 +13,7 @@ import { write as send } from "@/api/outbox";
 import { useMe } from "@/api/queries";
 import { useSession } from "@/auth/session";
 import { useDays } from "@/screens/calendar/Calendar";
-import { setMoving } from "@/screens/calendar/moving";
+import { setCopying, setMoving } from "@/screens/calendar/moving";
 import { QuickDone } from "@/screens/calendar/QuickDone";
 import { SyncNote } from "@/screens/SyncNote";
 import { ResultForm } from "@/screens/benchmarks/ResultForm";
@@ -240,6 +240,18 @@ function WorkoutCard({
             <Text style={{ color: t.accentInk, fontWeight: "600" }}>Move…</Text>
           </Pressable>
         )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Then tap the day on the calendar to copy it to"
+          onPress={() => {
+            haptic.pickUp();
+            setCopying(w);
+            if (router.canGoBack()) router.back();
+            else router.replace("/");
+          }}
+        >
+          <Text style={{ color: t.accentInk, fontWeight: "600" }}>Copy…</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" onPress={() => confirmDelete(w, run)}>
           <Text style={{ color: t.danger }}>Delete</Text>
         </Pressable>

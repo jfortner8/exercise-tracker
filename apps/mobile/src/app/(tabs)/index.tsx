@@ -3,13 +3,14 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ymd } from "@et/core/domain";
+import { streakLabel } from "@et/core/streak";
 import type { Workout } from "@et/core/types";
 import { calendarDays, stepAnchor, useCalendar, useCalendarWrite, type CalendarView } from "@/api/calendar";
 import { isQueued, write as send } from "@/api/outbox";
 import { useMe } from "@/api/queries";
 import { CalendarGrid, useDays } from "@/screens/calendar/Calendar";
 import { SyncNote } from "@/screens/SyncNote";
-import { setMoving, useMoving } from "@/screens/calendar/moving";
+import { setCopying as setCopyingWorkout, setMoving, useCopying, useMoving } from "@/screens/calendar/moving";
 import { useTheme } from "@/theme";
 import { Body, Button, Card, ErrorText, Screen } from "@/ui";
 import { choose } from "@/ui/confirm";
@@ -31,6 +32,7 @@ export default function CalendarScreen() {
   const byDay = useDays(cal.data, range?.days ?? [], today);
 
   const moving = useMoving();
+  const copyingWorkout = useCopying();
   const write = useCalendarWrite((f: () => Promise<unknown>) => f());
   const [copying, setCopying] = useState(false);
   const planned = (d: string) => (byDay.get(d)?.workouts ?? []).filter((w) => w.status === "planned");
@@ -46,9 +48,17 @@ export default function CalendarScreen() {
 
   /** While moving (from the day sheet's "Move…"), a tap says where it goes. */
   async function tapDay(d: string) {
+    if (copyingWorkout) return copyTo(copyingWorkout, d);
     if (!moving) return router.push({ pathname: "/day/[date]", params: { date: d } });
     if (d === moving.date) return setMoving(null);
     await moveTo(moving, d);
+  }
+
+  /** Copies a workout onto `d`: planned for today or later, logged as done on a past day. */
+  function copyTo(w: Workout, d: string) {
+    setCopyingWorkout(null);
+    haptic.success();
+    write.mutate(() => send(`/workouts/${w.date}/${w.id}/copy`, { body: { toDate: d } }));
   }
 
   /** Moves a planned workout to `d`. A day with its own plan asks: swap, or add to it. */
@@ -90,6 +100,12 @@ export default function CalendarScreen() {
       </View>
       <ErrorText>{(write.error ?? me.error ?? cal.error)?.message}</ErrorText>
       <SyncNote />
+      {copyingWorkout ? (
+        <Notice>
+          <Body>Copying {copyingWorkout.title}. Tap the day to copy it to (a past day logs it as done).</Body>
+          <Button title="Cancel" variant="link" onPress={() => setCopyingWorkout(null)} />
+        </Notice>
+      ) : null}
       {moving ? (
         <Notice>
           <Body>Moving {moving.title}. Tap the day it goes to.</Body>
@@ -109,10 +125,15 @@ export default function CalendarScreen() {
           liftable={liftable}
           onDrop={(w, d) => void moveTo(w, d)}
           onLongPress={openIfSeveral}
-          movingFrom={moving?.date}
+          movingFrom={moving?.date ?? copyingWorkout?.date}
         />
       )}
-      {profile && range && !moving ? (
+      {cal.data ? (
+        <Text style={{ color: t.text, fontSize: 15, fontWeight: "600", textAlign: "center", marginTop: 10 }} accessibilityLiveRegion="polite">
+          {streakLabel(cal.data.streak ?? 0)}
+        </Text>
+      ) : null}
+      {profile && range && !moving && !copyingWorkout ? (
         <Body muted style={{ fontSize: 13, textAlign: "center", marginTop: 8 }}>Hold a planned workout, then drag it to another day.</Body>
       ) : null}
       {view === "week" && range && profile ? (

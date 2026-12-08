@@ -69,6 +69,8 @@ export interface CalendarResponse {
   injuries: Injury[];
   benchmarks: BenchmarkDef[];
   results: DayResult[];
+  /** Days in a row that count (done, rest, result or injured), ending today. */
+  streak: number;
   routines: Routine[];
   /** The activities picked most recently, for the workout form's shortcuts. */
   recent: ActivityKey[];

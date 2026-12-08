@@ -13,6 +13,7 @@ import {
   type RepeatInput,
   type WorkoutInput,
 } from "@et/core/schemas";
+import { copyOf } from "@et/core/copy-workout";
 import { repeatDates, validTimeZone } from "@et/core/domain";
 import { cleanExercises, findRoutineByName } from "@et/core/routines";
 import { quickActual, type ExtraAs } from "@et/core/quick-done";
@@ -154,6 +155,16 @@ export async function moveWorkout(sub: string, date: string, workoutId: string, 
   if (!w) throw notFound("Workout");
   if (w.date !== day.parse(toDate)) await repo.moveWorkout(sub, w, toDate);
   await syncAfterChange(sub);
+}
+
+/** Copy a workout to another day (see copyOf: planned for today or later, logged as done on a past day). */
+export async function copyWorkout(sub: string, date: string, workoutId: string, toDate: string, today: string) {
+  const w = await repo.getWorkout(sub, day.parse(date), id.parse(workoutId));
+  if (!w) throw notFound("Workout");
+  const copy = copyOf(w, day.parse(toDate), day.parse(today), ulid(), new Date().toISOString());
+  await repo.saveWorkout(sub, copy);
+  await syncAfterChange(sub);
+  return { date: copy.date, id: copy.id, status: copy.status };
 }
 
 /** Mark a planned workout done, copying the plan into "actual" so only differences need editing. */
