@@ -1,7 +1,7 @@
 import { format, parseISO } from "date-fns";
 import { useMemo, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
-import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import { GestureDetector, useCompetingGestures, usePanGesture } from "react-native-gesture-handler";
 import type { CalendarResponse } from "@et/core/api-types";
 import { blockMetrics, tileLines, workoutCategory } from "@et/core/activities";
 import {
@@ -78,6 +78,7 @@ export function CalendarGrid({
   liftable,
   onDrop,
   onLongPress,
+  onSwipe,
   movingFrom,
 }: {
   view: CalendarView;
@@ -94,6 +95,8 @@ export function CalendarGrid({
   onDrop?: (w: Workout, to: string) => void;
   /** A long press on a day with nothing to pick up (several planned workouts: open it to choose). */
   onLongPress?: (date: string) => void;
+  /** A sideways swipe: 1 for the next month (or week), -1 for the previous. */
+  onSwipe?: (step: 1 | -1) => void;
   /** The day a workout is being moved from: it's outlined, and every tap picks where it goes. */
   movingFrom?: string;
 }) {
@@ -151,6 +154,23 @@ export function CalendarGrid({
       if (dragRef.current) setDrag(null);
     },
   });
+  // Swiping sideways changes month (or week), like turning a page. It starts only on a clearly
+  // sideways move, so scrolling the screen and the long press that lifts a workout still work.
+  const swipe = usePanGesture({
+    runOnJS: true,
+    enabled: !!onSwipe,
+    activeOffsetX: [-20, 20],
+    failOffsetY: [-15, 15],
+    onDeactivate: (e) => {
+      if (e.canceled || dragRef.current) return;
+      const far = Math.abs(e.translationX) > Math.max(60, width / 5);
+      const fast = Math.abs(e.velocityX) > 500 && Math.abs(e.translationX) > 30;
+      if (!far && !fast) return;
+      haptic.tick();
+      onSwipe?.(e.translationX < 0 ? 1 : -1);
+    },
+  });
+  const gesture = useCompetingGestures(pan, swipe);
   const setRow = (i: number) => (e: { nativeEvent: { layout: { y: number; height: number } } }) => {
     rows.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height };
   };
@@ -171,7 +191,7 @@ export function CalendarGrid({
 
   if (view === "week") {
     return (
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={gesture}>
         <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           <View style={[styles.frame, { borderColor: t.border, backgroundColor: t.surface }]}>
             {days.map((d, i) => (
@@ -195,7 +215,7 @@ export function CalendarGrid({
     );
   }
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={gesture}>
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <View style={[styles.frame, { borderColor: t.border, backgroundColor: t.surface }]}>
           <View style={[styles.weekdays, { borderColor: t.border, backgroundColor: t.surface2 }]}>
