@@ -12,6 +12,7 @@ The phone app (`apps/mobile`, Expo) does everything the website does, sold as a 
   - A merge that changes the app publishes an over-the-air update to the `preview` channel, which the TestFlight build follows.
   - Builds only run by hand: Actions → EAS → Run workflow (`ios-testflight`, `android-preview-apk`, `android-play-internal`, `update-production`).
   - **Adding a native package changes the fingerprint.** Updates then stop reaching the installed TestFlight build until a new build is made, so batch native additions together.
+  - **Versions:** raise `version` (in `app.json` and `package.json`) once per new build, in the PR that goes in just before it: a minor step (0.10.0 → 0.11.0) for a batch of features. Over-the-air updates never change it; Settings shows which update a phone is running. The build number goes up by itself.
 
 ## Working rules
 - **PRs:** each new PR branches from the previous unmerged one, but always targets `main`. The user merges; never merge yourself.
