@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Units } from "./types";
-import { badHeartRate, fromDraft, fromExerciseDrafts, statusForDay, toDraft, unreadableDurations } from "./workout-draft";
+import { badHeartRate, fromDraft, fromExerciseDrafts, splitsError, statusForDay, toDraft, unreadableDurations } from "./workout-draft";
 
 const mi: Units = { distance: "mi", weight: "lb" };
 const km: Units = { distance: "km", weight: "kg" };
@@ -51,5 +51,14 @@ describe("workout drafts", () => {
   it("a new workout in the past starts as done", () => {
     expect(statusForDay("2026-11-20", "2026-11-23")).toBe("completed");
     expect(statusForDay("2026-11-23", "2026-11-23")).toBe("planned");
+  });
+
+  it("keeps splits, in the unit they were typed in", () => {
+    const back = fromDraft({ ...toDraft(undefined, km), splits: "5:12 5:08, 5:01.5", splitUnit: "mi" }, km);
+    expect(back?.splits).toEqual({ unit: "mi", sec: [312, 308, 301.5] });
+    expect(toDraft(back, km)).toMatchObject({ splits: "5:12 5:08 5:01.5", splitUnit: "mi" });
+    expect(toDraft(undefined, km).splitUnit).toBe("km");
+    expect(splitsError({ ...toDraft(undefined, km), splits: "5:12 nope" })).toMatch(/nope/);
+    expect(fromDraft({ ...toDraft(undefined, km), splits: "5:12 nope" }, km)).toBeUndefined();
   });
 });

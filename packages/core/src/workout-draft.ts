@@ -3,7 +3,8 @@
  * and the phone app's, so both read "87:45" or "135 lb" the same way and save the same thing.
  */
 import { displayToKg, displayToMeters, formatDurationInput, formatMinutesInput, kgToDisplay, metersToDisplay, parseMinutesInput } from "./domain";
-import type { Exercise, Units, WorkoutDetails } from "./types";
+import { parseSplits, splitsText } from "./splits";
+import type { DistanceUnit, Exercise, Splits, Units, WorkoutDetails } from "./types";
 
 /** An exercise as typed: strings, weight in the user's unit. */
 export interface ExerciseDraft {
@@ -54,6 +55,9 @@ export interface DetailsDraft {
   description: string;
   hr: string;
   exercises: ExerciseDraft[];
+  /** Splits as typed ("5:12 5:08 …"), and whether they're km or miles. */
+  splits: string;
+  splitUnit: DistanceUnit;
 }
 
 const num = (s: string) => (s.trim() === "" || isNaN(Number(s)) ? undefined : Number(s));
@@ -74,6 +78,8 @@ export function toDraft(d: WorkoutDetails | undefined, units: Units): DetailsDra
     description: d?.description ?? "",
     hr: str(d?.avgHeartRate, 0),
     exercises: toExerciseDrafts(d?.exercises, units),
+    splits: d?.splits ? splitsText(d.splits.sec) : "",
+    splitUnit: d?.splits?.unit ?? units.distance,
   };
 }
 
@@ -92,6 +98,18 @@ export const badHeartRate = (d: DetailsDraft) => {
   const v = Number(d.hr);
   return !isFinite(v) || v < 30 || v > 250;
 };
+
+/** Why the splits can't be read ("Can't read "abc"…"), or undefined when they're fine or empty. */
+export function splitsError(d: DetailsDraft): string | undefined {
+  const p = parseSplits(d.splits);
+  return "error" in p ? p.error : undefined;
+}
+
+/** The splits as saved, or undefined when there are none (or they can't be read). */
+export function draftSplits(d: DetailsDraft): Splits | undefined {
+  const p = parseSplits(d.splits);
+  return "sec" in p && p.sec.length ? { unit: d.splitUnit, sec: p.sec } : undefined;
+}
 
 /** Labels of minutes fields whose text can't be read as a duration. */
 export function unreadableDurations(d: DetailsDraft): string[] {
@@ -122,6 +140,7 @@ export function fromDraft(d: DetailsDraft, units: Units): WorkoutDetails | undef
     intervals: hasIntervals ? intervals : undefined,
     description: d.description.trim() || undefined,
     avgHeartRate: num(d.hr) != null ? Math.round(num(d.hr)!) : undefined,
+    splits: draftSplits(d),
   };
   return Object.values(out).some((v) => v != null) ? out : undefined;
 }

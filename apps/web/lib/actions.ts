@@ -54,8 +54,8 @@ export async function deleteRoutineAction(routineId: string) {
 }
 
 // ---------- Workouts ----------
-export async function saveWorkoutAction(raw: WorkoutInput, rawRepeat?: RepeatInput, rawRoutine?: { name: string }) {
-  return act((sub) => workouts.saveWorkout(sub, raw, rawRepeat, rawRoutine));
+export async function saveWorkoutAction(raw: WorkoutInput, rawRepeat?: RepeatInput, rawRoutine?: { name: string }, recordSplits?: string[]) {
+  return act((sub) => workouts.saveWorkout(sub, raw, rawRepeat, rawRoutine, recordSplits));
 }
 export async function deleteWorkoutAction(date: string, workoutId: string) {
   return act((sub) => workouts.deleteWorkout(sub, date, workoutId));

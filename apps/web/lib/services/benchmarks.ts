@@ -3,6 +3,8 @@ import { ulid } from "ulid";
 import { day, id, benchmarkInput, resultInput, type BenchmarkInput, type ResultInput } from "@et/core/schemas";
 import { BENCHMARK_CATALOG } from "@et/core/benchmarks/catalog";
 import { linkableWorkouts } from "@et/core/benchmarks/linking";
+import { splitBenchmarks } from "@et/core/splits";
+import type { Workout } from "@et/core/types";
 import * as repo from "@/lib/db/repo";
 import { syncLeaderboard } from "@/lib/leaderboard";
 import { ApiError, notFound } from "@/lib/api-error";
@@ -88,4 +90,23 @@ export async function deleteResult(sub: string, benchmarkId: string, date: strin
   const bm = await repo.getBenchmark(sub, benchmarkId);
   if (bm?.catalogKey) await syncLeaderboard(sub, bm.catalogKey);
   await syncAfterChange(sub);
+}
+
+/**
+ * Records the fastest stretch of the workout's splits as a result for each named built-in
+ * benchmark (tracking it if needed), linked to the workout. A result already linked to this
+ * workout is updated instead, so saving the workout again doesn't add a second one.
+ */
+export async function recordFromSplits(sub: string, w: Workout, keys: string[]) {
+  const found = splitBenchmarks(w.type, w.actual?.splits);
+  for (const key of new Set(keys)) {
+    const b = found.find((f) => f.key === key);
+    if (!b) throw new ApiError(400, "Those splits don't cover that benchmark");
+    const benchmarkId = await trackCatalogBenchmark(sub, key);
+    const result = { benchmarkId, date: w.date, value: b.sec, workoutId: w.id, notes: b.note };
+    const linked = (await repo.listResults(sub, benchmarkId)).find((r) => r.workoutId === w.id);
+    if (linked) await repo.replaceResult(sub, linked, { ...linked, ...result });
+    else await repo.saveResult(sub, { ...result, id: ulid() });
+    await syncLeaderboard(sub, key);
+  }
 }

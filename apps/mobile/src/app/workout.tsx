@@ -5,14 +5,15 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { activityKey, activityMeta, applyActivity, autoTitle, titleIsAuto } from "@et/core/activities";
 import { DANCE_SESSIONS, DANCE_STYLES } from "@et/core/dance";
-import { formatStartTime, repeatDates, START_TIME_RE } from "@et/core/domain";
+import { DONE_STATUSES, formatStartTime, repeatDates, START_TIME_RE } from "@et/core/domain";
+import { splitBenchmarks } from "@et/core/splits";
 import { startTimeIn, zoneAbbr, zoneDiffers, zonedTimeToUtc } from "@et/core/start-time";
 import { currentInjuries } from "@et/core/injuries";
 import { findRoutineByName, sameExercises } from "@et/core/routines";
 import type { RepeatInput, WorkoutInput } from "@et/core/schemas";
 import { SPORTS, sportMeta } from "@et/core/sports";
 import { WORKOUT_TYPES, type Workout } from "@et/core/types";
-import { badHeartRate, fromDraft, fromExerciseDrafts, statusForDay, toDraft, toExerciseDrafts, unreadableDurations } from "@et/core/workout-draft";
+import { badHeartRate, fromDraft, fromExerciseDrafts, splitsError, statusForDay, toDraft, toExerciseDrafts, unreadableDurations } from "@et/core/workout-draft";
 import { formStatuses, STATUS_LABEL } from "@et/core/workout-types";
 import { calendarDays, useCalendar } from "@/api/calendar";
 import { ApiError, deviceTimeZone } from "@/api/client";
@@ -114,6 +115,8 @@ function WorkoutForm({
   const [injuryId, setInjuryId] = useState(workout?.injuryId ?? "");
   const [injuryOpen, setInjuryOpen] = useState(false);
   const [notes, setNotes] = useState(workout?.notes ?? "");
+  /** Benchmarks to record from the splits when this saves (catalog keys). */
+  const [record, setRecord] = useState<string[]>([]);
   const [repeating, setRepeating] = useState(false);
   const [repeat, setRepeat] = useState<RepeatInput>({ weekdays: [parseISO(date).getDay()], every: 1, weeks: 12 });
   const [weeksText, setWeeksText] = useState("12");
@@ -195,6 +198,8 @@ function WorkoutForm({
     if (canRepeat && repeating && !repeat.weekdays.length) return setError("Pick at least one day to repeat on.");
     const bad = [...unreadableDurations(planned), ...(showActual ? unreadableDurations(actual) : [])];
     if (bad.length) return setError(`Can't read ${[...new Set(bad)].join(", ").toLowerCase()}. Try minutes (45), 1h30 or 30m.`);
+    const badSplits = showActual ? splitsError(actual) : undefined;
+    if (badSplits) return setError(`Splits: ${badSplits}`);
 
     const input: WorkoutInput = {
       id: workout?.id,
@@ -221,12 +226,20 @@ function WorkoutForm({
       rpe: num(rpe),
       notes: notes.trim() || undefined,
     };
+    // Only benchmarks the splits still cover, and only once it's done.
+    const covered = new Set(splitBenchmarks(type, input.actual?.splits).map((b) => b.key));
+    const recording = DONE_STATUSES.has(status) ? record.filter((k) => covered.has(k)) : [];
     setBusy(true);
     try {
       await write("/workouts", {
-        body: { workout: input, repeat: canRepeat && repeating ? repeat : undefined, saveAsRoutine: savingRoutine ? { name: routineName.trim() } : undefined },
+        body: {
+          workout: input,
+          repeat: canRepeat && repeating ? repeat : undefined,
+          saveAsRoutine: savingRoutine ? { name: routineName.trim() } : undefined,
+          recordSplits: recording.length ? recording : undefined,
+        },
       });
-      await Promise.all(["calendar", "me", "race-distances", "sports"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      await Promise.all(["calendar", "me", "race-distances", "sports", ...(recording.length ? ["benchmarks", "leaderboards"] : [])].map((k) => qc.invalidateQueries({ queryKey: [k] })));
       close();
     } catch (e) {
       setError((e as ApiError).message);
@@ -351,7 +364,7 @@ function WorkoutForm({
           <SectionTitle right={fromDraft(planned, units) ? <Button title="Same as plan" variant="link" onPress={() => setActual(planned)} /> : undefined}>
             What you did
           </SectionTitle>
-          <DetailsFields value={actual} onChange={setActual} units={units} type={type} showHeartRate actual />
+          <DetailsFields value={actual} onChange={setActual} units={units} type={type} showHeartRate actual record={record} onRecord={setRecord} />
         </>
       ) : (
         <>

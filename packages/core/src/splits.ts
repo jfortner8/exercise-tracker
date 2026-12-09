@@ -1,4 +1,6 @@
-import type { DistanceUnit } from "./types";
+import { BENCHMARK_CATALOG } from "./benchmarks/catalog";
+import { formatClock } from "./domain";
+import type { DistanceUnit, Splits, WorkoutType } from "./types";
 
 /*
  * Working out an exact benchmark time from a longer run's splits. The fastest n consecutive whole
@@ -64,4 +66,40 @@ export function fastestWindow(sec: number[], n: number): { sec: number; from: nu
     }
   }
   return { sec: best / 100, from: at + 1, to: at + n };
+}
+
+/** Splits as the form shows them: "5:12 5:08 5:01". */
+export const splitsText = (sec: number[]) => sec.map(formatClock).join(" ");
+
+/** "km 2–6", or "mi 3" for one split. */
+export const splitRange = (unit: DistanceUnit, from: number, to: number) => (from === to ? `${unit} ${from}` : `${unit} ${from}–${to}`);
+
+export interface SplitBenchmark {
+  /** The built-in benchmark's catalog key. */
+  key: string;
+  name: string;
+  sec: number;
+  from: number;
+  to: number;
+  /** "From splits, km 2–6", kept as the result's note. */
+  note: string;
+}
+
+/**
+ * The built-in time benchmarks a workout's splits give an exact time for: the fastest stretch of
+ * each benchmark's distance (5K, 10K, 1 mile…), for benchmarks this kind of workout can count for.
+ * Longest distance first.
+ */
+export function splitBenchmarks(type: WorkoutType, splits: Splits | undefined): SplitBenchmark[] {
+  if (!splits?.sec.length) return [];
+  const out: SplitBenchmark[] = [];
+  for (const c of BENCHMARK_CATALOG) {
+    if (c.metricKind !== "time" || !c.link?.distanceM || !c.link.types.includes(type)) continue;
+    const n = splitsNeeded(c.link.distanceM, splits.unit);
+    const best = n ? fastestWindow(splits.sec, n) : undefined;
+    if (!best) continue;
+    const range = splitRange(splits.unit, best.from, best.to);
+    out.push({ key: c.key, name: c.name, sec: best.sec, from: best.from, to: best.to, note: `From splits, ${range}` });
+  }
+  return out.sort((a, b) => b.to - b.from - (a.to - a.from));
 }

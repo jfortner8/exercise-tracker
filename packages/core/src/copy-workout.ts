@@ -2,13 +2,15 @@ import type { Workout } from "./types";
 
 /**
  * A copy of a workout on another day. What was actually done is copied when there is one (that's
- * usually the useful part of an old workout), else the plan. Results, effort, pain, notes and the
- * injury link stay with the original.
+ * usually the useful part of an old workout), else the plan. Results, splits, effort, pain, notes
+ * and the injury link stay with the original.
  * - Today or later: a planned workout to do again.
  * - A past day: logged as completed with those details (copying a session you did then too).
  */
 export function copyOf(w: Workout, toDate: string, today: string, id: string, now: string): Workout {
-  const details = w.actual ?? w.planned;
+  const { splits: _splits, ...rest } = w.actual ?? w.planned ?? {};
+  void _splits;
+  const details = Object.keys(rest).length ? rest : undefined;
   const past = !!today && toDate < today;
   return {
     id,

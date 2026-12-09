@@ -9,6 +9,7 @@ import { useTheme } from "@/theme";
 import { Body, Button, Field } from "@/ui";
 import { DurationField } from "@/ui/duration-field";
 import { Row, SmallField } from "@/ui/form";
+import { SplitsSection } from "./SplitsSection";
 
 /** Plan or actual: exercises (strength), duration, distance, intervals, heart rate, details. */
 export function DetailsFields({
@@ -18,6 +19,8 @@ export function DetailsFields({
   type,
   showHeartRate = false,
   actual = false,
+  record,
+  onRecord,
 }: {
   value: DetailsDraft;
   onChange: (d: DetailsDraft) => void;
@@ -26,6 +29,9 @@ export function DetailsFields({
   showHeartRate?: boolean;
   /** What was actually done: the Duration wheel gets seconds, so a 52:37 run can be exact. */
   actual?: boolean;
+  /** What was done only: the splits section, and which benchmarks to record from it. */
+  record?: string[];
+  onRecord?: (keys: string[]) => void;
 }) {
   const t = useTheme();
   const set = (k: keyof DetailsDraft) => (v: string) => onChange({ ...value, [k]: v });
@@ -62,6 +68,9 @@ export function DetailsFields({
             </View>
           )}
         </View>
+      )}
+      {record && onRecord && (DISTANCE_TYPES.has(type) || value.splits.trim() !== "") && (
+        <SplitsSection value={value} onChange={onChange} type={type} record={record} onRecord={onRecord} />
       )}
       {showHeartRate && (
         <View style={{ width: "50%" }}>
