@@ -48,7 +48,8 @@
           "enableRemoteNotifications": false
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
