@@ -2,7 +2,7 @@
   "expo": {
     "name": "Exercise Tracker",
     "slug": "exercise-tracker",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "exercisetracker",
@@ -48,7 +48,8 @@
           "enableRemoteNotifications": false
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

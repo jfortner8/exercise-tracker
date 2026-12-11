@@ -13,6 +13,7 @@ import { API_URL } from "@/config";
 import { CalendarFeed } from "@/screens/settings/CalendarFeed";
 import { GoalsEditor } from "@/screens/settings/GoalsEditor";
 import { Reminders } from "@/screens/settings/Reminders";
+import { AppVersion } from "@/screens/settings/AppVersion";
 import { TipJar } from "@/screens/settings/TipJar";
 import { loadReminders, saveReminders } from "@/reminders";
 import { OPTIONAL_TABS } from "@/screens/tabs";
@@ -218,6 +219,7 @@ export default function Settings() {
       <Button title="Privacy" variant="link" onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/privacy`)} />
       <Button title="Sign out" variant="secondary" onPress={() => void signOut()} />
       <Button title="Account" variant="link" onPress={() => router.push("/account")} />
+      <AppVersion />
     </Screen>
   );
 }

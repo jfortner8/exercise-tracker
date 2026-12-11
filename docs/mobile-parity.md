@@ -12,6 +12,7 @@ The phone app (`apps/mobile`, Expo) does everything the website does, sold as a 
   - A merge that changes the app publishes an over-the-air update to the `preview` channel, which the TestFlight build follows.
   - Builds only run by hand: Actions → EAS → Run workflow (`ios-testflight`, `android-preview-apk`, `android-play-internal`, `update-production`).
   - **Adding a native package changes the fingerprint.** Updates then stop reaching the installed TestFlight build until a new build is made, so batch native additions together.
+  - **Versions:** raise `version` (in `app.json` and `package.json`) once per new build, in the PR that goes in just before it: a minor step (0.10.0 → 0.11.0) for a batch of features. Over-the-air updates never change it; Settings shows which update a phone is running. The build number goes up by itself.
 
 ## Working rules
 - **PRs:** each new PR branches from the previous unmerged one, but always targets `main`. The user merges; never merge yourself.
@@ -44,6 +45,7 @@ The phone app (`apps/mobile`, Expo) does everything the website does, sold as a 
 - [x] Streak under the calendar (website and app): "N day streak 🔥" or "No streak yet... Let's get back to it!". Workouts done, rest days, benchmark results and injury days each add 1 (no freezing); today adds once it counts and never breaks it. Worked out on the server from full history (`@et/core/streak`, `streak` on `GET /calendar`)
 - [x] Copy a workout to another day (website: Copy to… in the day drawer; app: Copy… in the day sheet, then tap a day). Copies what was actually done (else the plan): planned for today or later, logged as done on a past day (`@et/core/copy-workout`, `POST /workouts/:date/:id/copy`)
 - [x] App calendar: swipe sideways to change month (or week). A pan that starts only on a clearly sideways move, competing with the long-press drag, so scrolling and moving workouts still work (`src/screens/calendar/Calendar.tsx`)
+- [x] Version at the bottom of Settings: version and build, the over-the-air update it's running (id and date, or "as built"), channel and runtime, so a tester can tell whether they're current (`src/screens/settings/AppVersion.tsx`; `expo-application`, already linked through `expo-notifications`)
 - [x] Tip jar in the app's Settings (`expo-iap`, native: ships with the next build). Free app; the website has a Buy Me a Coffee link instead
 
 ### Next, in order
