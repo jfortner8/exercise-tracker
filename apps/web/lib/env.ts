@@ -25,6 +25,13 @@ export const env = {
   get cognitoClientSecret() {
     return req("COGNITO_CLIENT_SECRET");
   },
+  /** Emails that may open the /admin pages (comma-separated ADMIN_EMAILS). Empty: nobody. */
+  get adminEmails() {
+    return (process.env.ADMIN_EMAILS ?? "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+  },
   get authSecret() {
     return new TextEncoder().encode(req("AUTH_SECRET"));
   },

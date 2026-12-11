@@ -32,7 +32,7 @@ npm run dev                          # runs the website from apps/web
 ```
 Locally the app uses your AWS CLI credentials. On Vercel it exchanges the deployment's OIDC token for the `exercise-tracker-vercel` role.
 
-Env vars: `APP_AWS_REGION`, `APP_AWS_ROLE_ARN` (Vercel only), `TABLE_NAME`, `COGNITO_ISSUER`, `COGNITO_CLIENT_ID`, `COGNITO_CLIENT_SECRET`, `AUTH_SECRET`.
+Env vars: `APP_AWS_REGION`, `APP_AWS_ROLE_ARN` (Vercel only), `TABLE_NAME`, `COGNITO_ISSUER`, `COGNITO_CLIENT_ID`, `COGNITO_CLIENT_SECRET`, `AUTH_SECRET`, and optionally `ADMIN_EMAILS` (comma-separated; who may open `/admin/sports`, the list of sports people typed in).
 
 ## Phone app
 The app in `apps/mobile` uses the live API (`https://exercise.johnafortner.com`) unless `EXPO_PUBLIC_API_URL` says otherwise.

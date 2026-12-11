@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 /** Where privacy questions and data requests go. */
 const CONTACT_EMAIL: string | null = "jafortner8@gmail.com";
-const UPDATED = "November 23, 2026";
+const UPDATED = "December 11, 2026";
 
 /** The privacy policy, for the website and the app store listings. Public: no sign-in needed (proxy.ts). */
 export default function PrivacyPage() {
@@ -48,6 +48,12 @@ export default function PrivacyPage() {
           </li>
           <li>
             <b>Friends and clubs:</b> who you&apos;re friends with, the clubs you&apos;re in, and your invite codes.
+          </li>
+          <li>
+            <b>Sports you type in:</b> when you log a sport that isn&apos;t on the list, the name you typed is
+            counted together with everyone else&apos;s, so popular ones can be added. The count keeps the name and a
+            one-way code that stops one person counting twice, not your account or email, and it stays after you delete
+            your account.
           </li>
           <li>
             <b>To stop abuse:</b> your IP address and the email address you sign in with are counted briefly to limit
