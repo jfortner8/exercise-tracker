@@ -1,6 +1,6 @@
 import { detailsDurationSec, distanceUnit, DONE_STATUSES, formatDistance, formatDuration, metersToDisplay } from "./domain";
 import { danceCategory } from "./dance";
-import { sportCategory, sportInfo } from "./sports";
+import { sportCategory, sportInfo, sportSessionOf } from "./sports";
 import type { Units, Workout, WorkoutDetails, WorkoutType } from "./types";
 import { TYPE_META } from "./workout-types";
 
@@ -131,7 +131,7 @@ export function blockMetrics(w: Workout, units: Units): string | undefined {
  */
 export function tileLines(w: Workout, units: Units): string[] {
   if (w.type === "sport") {
-    const s = sportInfo(w)?.sessions.find((x) => x.key === w.sportSession);
+    const s = sportSessionOf(w);
     return s ? [s.label] : [];
   }
   const d = DONE_STATUSES.has(w.status) ? (w.actual ?? w.planned) : w.planned;

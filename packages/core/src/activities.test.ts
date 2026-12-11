@@ -100,9 +100,11 @@ describe("sports", () => {
   it("searches labels, words and aliases", () => {
     expect(searchSports("ping")[0].key).toBe("table-tennis");
     expect(searchSports("mma")[0].key).toBe("combat");
-    expect(searchSports("tennis").map((s) => s.key)).toEqual(["tennis", "table-tennis"]);
+    expect(searchSports("tennis").map((s) => s.key)).toEqual(["tennis", "table-tennis", "padel"]); // padel: "paddle tennis"
     expect(searchSports("foot").map((s) => s.key)).toEqual(["american-football", "flag-football", "rugby", "soccer"]);
     expect(searchSports("spikeball")).toEqual([]);
+    expect(searchSports("pickle")[0].key).toBe("pickleball");
+    expect(searchSports("hockey").map((s) => s.key)).toEqual(["hockey", "field-hockey"]);
     expect(searchSports("").length).toBe(SPORTS.length - 1);
   });
 
@@ -113,9 +115,17 @@ describe("sports", () => {
       sportName: "Table tennis",
       sportSession: "match",
     });
-    expect(resolveSport({ sport: "other", sportName: "Table Tennis", sportSession: "nope" }).sportSession).toBeUndefined();
+    // Padel offers matches, but a padel "game" logged under Other still reads as one.
+    expect(sportCategory({ sport: "other", sportName: "padel", sportSession: "game" })).toBe("Padel game");
+    expect(sportCategory({ sport: "padel", sportSession: "nope" })).toBe("Padel");
     expect(resolveSport({ sport: "other", sportName: "MMA" })).toEqual({ sport: "other", sportName: "MMA" });
     expect(resolveSport({ sport: "other", sportName: "Spikeball" }).sport).toBe("other");
+    // Logged as Other before pickleball was listed: now it's pickleball.
+    expect(resolveSport({ sport: "other", sportName: "Pickle ball", sportSession: "practice" })).toEqual({
+      sport: "pickleball",
+      sportName: "Pickleball",
+      sportSession: "practice",
+    });
     const ws = [
       w({ date: "2026-11-01", type: "sport", sport: "table-tennis" }),
       w({ date: "2026-11-02", type: "sport", sport: "other", sportName: "Table  Tennis" }),

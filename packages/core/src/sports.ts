@@ -91,6 +91,18 @@ export const SPORTS: Sport[] = [
     aliases: ["pt", "physio", "physiotherapy", "rehab"],
     sessions: [session("Appointment"), session("Home exercises", "home exercise sessions")],
   },
+  {
+    key: "pickleball",
+    label: "Pickleball",
+    emoji: "🥒", // there's no pickleball emoji, and 🏓 is table tennis
+    category: "racquet",
+    aliases: ["pickle ball", "dinking"],
+    sessions: [MATCH, session("Open play", "open play sessions"), PRACTICE],
+  },
+  { key: "squash", label: "Squash", emoji: "🎾", category: "racquet", sessions: [MATCH, PRACTICE] },
+  { key: "padel", label: "Padel", emoji: "🎾", category: "racquet", aliases: ["paddle tennis"], sessions: [MATCH, PRACTICE] },
+  { key: "racquetball", label: "Racquetball", emoji: "🎾", category: "racquet", sessions: [MATCH, PRACTICE] },
+  { key: "field-hockey", label: "Field hockey", emoji: "🏑", category: "field", sessions: [GAME, PRACTICE] },
   { key: "other", label: "Other", emoji: "🏅", category: "other", sessions: [GAME, PRACTICE] },
 ];
 
@@ -126,8 +138,18 @@ export function sportByName(name?: string, sports: Sport[] = SPORTS): Sport | un
 export function resolveSport<T extends SportFields>(w: T): T {
   if (w.sport !== "other") return w;
   const s = sportByName(w.sportName);
-  if (!s) return w;
-  return { ...w, sport: s.key, sportName: s.label, sportSession: s.sessions.some((x) => x.key === w.sportSession) ? w.sportSession : undefined };
+  // The session stays: one logged under Other (game, practice) still reads after the sport is listed.
+  return s ? { ...w, sport: s.key, sportName: s.label } : w;
+}
+
+/**
+ * The workout's session: one its sport offers, or one of Other's (game, practice), which it may
+ * have been logged with before the sport was listed.
+ */
+export function sportSessionOf(w: SportFields): SportSession | undefined {
+  if (!w.sportSession) return undefined;
+  const find = (s?: Sport) => s?.sessions.find((x) => x.key === w.sportSession);
+  return find(sportInfo(w)) ?? find(OTHER);
 }
 
 /**
@@ -154,7 +176,7 @@ export function sportName(w: SportFields): string | undefined {
 export function sportCategory(w: SportFields): string | undefined {
   const name = sportName(w);
   if (!name) return undefined;
-  const s = sportInfo(w)?.sessions.find((x) => x.key === w.sportSession);
+  const s = sportSessionOf(w);
   return s ? `${name} ${s.label.toLowerCase()}` : name;
 }
 
