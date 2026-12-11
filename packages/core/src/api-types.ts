@@ -5,7 +5,7 @@
 import type { ActivityKey } from "./activities";
 import type { NavFlags } from "./nav-flags";
 import type { RaceSportTally } from "./race-distances";
-import type { SportTally, YourSport } from "./sports";
+import type { Sport, SportTally, YourSport } from "./sports";
 import type {
   BenchmarkDef,
   BenchmarkResult,
@@ -104,6 +104,12 @@ export interface InjuriesResponse {
 
 export interface RoutinesResponse {
   routines: Routine[];
+}
+
+/** GET /sports/catalog: the sport list the picker offers, newest on the server. */
+export interface SportCatalogResponse {
+  categories: { key: string; label: string }[];
+  sports: Sport[];
 }
 
 export interface SportsResponse {

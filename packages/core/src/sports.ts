@@ -114,9 +114,9 @@ type SportFields = Pick<Workout, "sport" | "sportName" | "sportSession">;
  * The listed sport this typed name is, if any. Only the sport's own name counts, not its aliases:
  * someone who typed "MMA" wants to keep seeing "MMA", not "Boxing / martial arts".
  */
-export function sportByName(name?: string): Sport | undefined {
+export function sportByName(name?: string, sports: Sport[] = SPORTS): Sport | undefined {
   const n = name ? normalizeSportName(name) : "";
-  return n ? SPORTS.find((s) => s.key !== "other" && normalizeSportName(s.label) === n) : undefined;
+  return n ? sports.find((s) => s.key !== "other" && normalizeSportName(s.label) === n) : undefined;
 }
 
 /**
@@ -179,8 +179,8 @@ export function searchSports(query: string, sports: Sport[] = SPORTS): Sport[] {
 }
 
 /** Listed sports by category, for browsing when nothing is typed. */
-export function sportsByCategory(sports: Sport[] = SPORTS) {
-  return SPORT_CATEGORIES.map((c) => ({
+export function sportsByCategory(sports: Sport[] = SPORTS, categories: { key: string; label: string }[] = SPORT_CATEGORIES) {
+  return categories.map((c) => ({
     ...c,
     sports: sports.filter((s) => s.category === c.key).sort((a, b) => a.label.localeCompare(b.label)),
   })).filter((c) => c.sports.length);
