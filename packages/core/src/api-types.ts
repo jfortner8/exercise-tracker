@@ -5,7 +5,7 @@
 import type { ActivityKey } from "./activities";
 import type { NavFlags } from "./nav-flags";
 import type { RaceSportTally } from "./race-distances";
-import type { SportTally } from "./sports";
+import type { SportTally, YourSport } from "./sports";
 import type {
   BenchmarkDef,
   BenchmarkResult,
@@ -74,6 +74,8 @@ export interface CalendarResponse {
   routines: Routine[];
   /** The activities picked most recently, for the workout form's shortcuts. */
   recent: ActivityKey[];
+  /** The sports played most, for the sport picker's top row. Missing from older servers. */
+  sports?: YourSport[];
 }
 
 export interface DayWorkoutsResponse {

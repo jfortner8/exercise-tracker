@@ -31,6 +31,7 @@ import {
 } from "@et/core/domain";
 import type { BenchmarkDef, Clock, DayLog, DayResult, Injury, Profile, Routine, Units, Workout } from "@et/core/types";
 import { blockMetrics, workoutCategory, type ActivityKey } from "@et/core/activities";
+import type { YourSport } from "@et/core/sports";
 import { startTimeLabel } from "@et/core/start-time";
 import { calendarHabit, habitLevel, habitOnDay, HABITS, type HabitKind } from "@et/core/habits";
 import { HabitIcon } from "../habit-icon";
@@ -62,6 +63,8 @@ export interface CalendarProps {
   streak: number;
   /** The user's most recent activities (for the workout form's picker). */
   recent: ActivityKey[];
+  /** The sports the user plays (for the sport picker). */
+  sports: YourSport[];
   /** Saved strength routines (for the workout form). */
   routines: Routine[];
 }
@@ -259,6 +262,7 @@ export function CalendarView(props: CalendarProps) {
           benchmarks={props.benchmarks}
           results={resultsByDay.get(selected) ?? []}
           recent={props.recent}
+          sports={props.sports}
           routines={props.routines}
           profile={profile}
           onClose={() => setSelected(null)}

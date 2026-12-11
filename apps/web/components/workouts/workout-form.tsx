@@ -25,7 +25,8 @@ import { activityKey, activityMeta, applyActivity, autoTitle, DISTANCE_TYPES, ti
 import { DANCE_SESSIONS, DANCE_STYLES } from "@et/core/dance";
 import { currentInjuries } from "@et/core/injuries";
 import { findRoutineByName, sameExercises } from "@et/core/routines";
-import { SPORTS, sportMeta } from "@et/core/sports";
+import { sportInfo, type YourSport } from "@et/core/sports";
+import { SportPicker } from "./sport-picker";
 import { startTimeIn, zoneAbbr, zoneDiffers, zonedTimeToUtc } from "@et/core/start-time";
 import { formStatuses, STATUS_LABEL, TYPE_META } from "@et/core/workout-types";
 import { Button, Field, Input, Select, Textarea, cx } from "../ui";
@@ -334,6 +335,7 @@ export function WorkoutForm({
   onDone,
   presetStatus,
   recent = [],
+  sports = [],
   routines = [],
 }: {
   date: string;
@@ -349,6 +351,8 @@ export function WorkoutForm({
   presetStatus?: Workout["status"];
   /** The user's most recent activities, shown first in the picker. */
   recent?: ActivityKey[];
+  /** The sports the user plays, offered first in the sport picker. */
+  sports?: YourSport[];
   /** Saved strength routines, for the Routine dropdown. */
   routines?: Routine[];
 }) {
@@ -361,7 +365,7 @@ export function WorkoutForm({
   const [danceStyle, setDanceStyle] = useState(workout?.danceStyle ?? "");
   const [danceStyleName, setDanceStyleName] = useState(workout?.danceStyleName ?? "");
   const [danceSession, setDanceSession] = useState(workout?.danceSession ?? "");
-  const sportDef = type === "sport" ? sportMeta(sport) : undefined;
+  const sportDef = type === "sport" ? sportInfo({ sport, sportName }) : undefined;
   // The picker shows a recent sport as its own option; otherwise it shows the plain type.
   const currentKey = activityKey({ type, sport });
   const pickerValue = recent.includes(currentKey) ? currentKey : type;
@@ -507,7 +511,8 @@ export function WorkoutForm({
       ...(type === "sport"
         ? {
             sport: sport || undefined,
-            sportName: sport === "other" ? sportName.trim() || undefined : undefined,
+            // Kept for a typed-in sport, or one this build doesn't list; the server names listed ones.
+            sportName: sportName.trim() || undefined,
             sportSession: sportSession || undefined,
           }
         : {}),
@@ -587,28 +592,19 @@ export function WorkoutForm({
       </div>
       {type === "sport" && (
         <div className="space-y-3 rounded-lg border border-border p-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Which sport" className={sport === "other" ? "" : "col-span-2"}>
-              <Select
-                value={sport}
-                onChange={(e) => {
-                  setSport(e.target.value);
-                  setSportSession("");
-                }}
-              >
-                <option value="">Choose…</option>
-                {SPORTS.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.emoji} {s.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            {sport === "other" && (
-              <Field label="Sport name">
-                <Input value={sportName} onChange={(e) => setSportName(e.target.value)} placeholder="Squash, padel…" />
-              </Field>
-            )}
+          {/* Not a Field: a <label> around many buttons sends stray clicks to the first one. */}
+          <div role="group" aria-label="Which sport" className="flex flex-col gap-1 text-sm">
+            <span className="font-medium text-muted">Which sport</span>
+            <SportPicker
+              sport={sport}
+              sportName={sportName}
+              yours={sports}
+              onChange={(c) => {
+                if (c.sport !== sport) setSportSession("");
+                setSport(c.sport);
+                setSportName(c.name ?? "");
+              }}
+            />
           </div>
           {sportDef && (
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Session">
