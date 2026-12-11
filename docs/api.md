@@ -51,7 +51,7 @@ None of these need a token. They share a limit of 30 attempts per 10 minutes per
 ### Workouts
 | Method | Path | Body → Response |
 |---|---|---|
-| POST | `/workouts` | `{ workout, repeat?, saveAsRoutine?: { name } }`. To edit, set `workout.id` and `workout.originalDate` (its current date); a different `workout.date` moves it |
+| POST | `/workouts` | `{ workout, repeat?, saveAsRoutine?: { name }, recordSplits? }`. `recordSplits` lists built-in benchmark keys (`run-5k`…) to record from `workout.actual.splits` (`{ unit, sec[] }`), linked to the workout; the workout must be done. To edit, set `workout.id` and `workout.originalDate` (its current date); a different `workout.date` moves it |
 | DELETE | `/workouts/:date/:id` | Deletes one workout |
 | DELETE | `/workouts/:date/:id/series` | Deletes this one and the rest of its series that are still planned → `{ deleted }` |
 | POST | `/workouts/:date/:id/move` | `{ toDate }` |

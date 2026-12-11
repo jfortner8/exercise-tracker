@@ -64,6 +64,12 @@ export const detailsInput = z
       .optional(),
     description: z.string().max(2000).optional(),
     avgHeartRate: z.number().int().min(30).max(250).optional(),
+    splits: z
+      .object({
+        unit: z.enum(DISTANCE_UNITS),
+        sec: z.array(z.number().positive().max(60 * 60 * 24)).min(1).max(500),
+      })
+      .optional(),
   })
   .optional();
 
@@ -118,6 +124,9 @@ export const resolveInput = z.discriminatedUnion("status", [
 export type ResolveInput = z.infer<typeof resolveInput>;
 
 export const copyTimes = z.number().int().min(1).max(52);
+
+/** Built-in benchmarks (catalog keys) to record from a workout's splits when it's saved. */
+export const recordSplitsInput = z.array(z.string().max(40)).max(20);
 
 // ---------- Routines ----------
 export const routineName = z.string().trim().min(1, "Give the routine a name").max(60);

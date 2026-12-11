@@ -41,4 +41,10 @@ describe("copyOf", () => {
     expect(c.planned).toEqual(old.planned);
     for (const k of ["rpe", "notes", "injuryId", "painLevel", "originalDate", "seriesId", "reason"]) expect(c).not.toHaveProperty(k);
   });
+
+  it("leaves the splits with the original", () => {
+    const run = { ...old, actual: { distanceM: 5000, splits: { unit: "km" as const, sec: [300, 300, 300, 300, 300] } } };
+    expect(copyOf(run, "2026-12-01", "2026-12-08", "N", "now").actual).toEqual({ distanceM: 5000 });
+    expect(copyOf({ ...run, actual: { splits: run.actual.splits } }, "2026-12-20", "2026-12-08", "N", "now").planned).toBeUndefined();
+  });
 });

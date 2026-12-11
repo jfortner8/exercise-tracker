@@ -64,6 +64,13 @@ export interface WorkoutDetails {
   description?: string;
   /** Average heart rate during the workout (bpm). Recorded on what was actually done. */
   avgHeartRate?: number;
+  /** Whole km or mile splits in order, in seconds. Only on what was actually done. */
+  splits?: Splits;
+}
+
+export interface Splits {
+  unit: DistanceUnit;
+  sec: number[];
 }
 
 export interface Workout {

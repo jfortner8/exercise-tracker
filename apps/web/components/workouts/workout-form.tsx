@@ -8,6 +8,7 @@ import { saveWorkoutAction } from "@/lib/actions";
 import type { RepeatInput, WorkoutInput } from "@et/core/schemas";
 import {
   describeDuration,
+  DONE_STATUSES,
   distanceUnit,
   formatDuration,
   formatStartTime,
@@ -30,12 +31,15 @@ import { formStatuses, STATUS_LABEL, TYPE_META } from "@et/core/workout-types";
 import { Button, Field, Input, Select, Textarea, cx } from "../ui";
 import { InjuryForm } from "../injuries";
 import { ExerciseRows } from "./exercise-rows";
+import { SplitsSection } from "./splits-section";
+import { splitBenchmarks } from "@et/core/splits";
 import {
   badHeartRate,
   fromDraft,
   fromExerciseDrafts,
   INTERVAL_TYPES,
   minutesField,
+  splitsError,
   toDraft,
   toExerciseDrafts,
   unreadableDurations,
@@ -112,6 +116,8 @@ function DetailsFields({
   units,
   type,
   showHeartRate = false,
+  record,
+  onRecord,
 }: {
   value: DetailsDraft;
   onChange: (d: DetailsDraft) => void;
@@ -119,6 +125,9 @@ function DetailsFields({
   type: Workout["type"];
   /** Heart rate is recorded on what was actually done, not the plan. */
   showHeartRate?: boolean;
+  /** What was done only: the splits section, and which benchmarks to record from it. */
+  record?: string[];
+  onRecord?: (keys: string[]) => void;
 }) {
   const set = (k: keyof DetailsDraft) => (e: { target: { value: string } }) => onChange({ ...value, [k]: e.target.value });
   const [showIntervals, setShowIntervals] = useState(!!(value.reps || value.workSec));
@@ -207,6 +216,9 @@ function DetailsFields({
             </div>
           )}
         </div>
+      )}
+      {record && onRecord && (DISTANCE_TYPES.has(type) || value.splits.trim() !== "") && (
+        <SplitsSection value={value} onChange={onChange} type={type} record={record} onRecord={onRecord} />
       )}
       {showHeartRate && (
         <Field label="Avg heart rate (bpm)" className="w-1/2 pr-1.5">
@@ -391,6 +403,8 @@ export function WorkoutForm({
   const showInjuryFields = injuryFieldsOpen || current.length > 0 || pain.trim() !== "" || injuryId !== "";
   const [rpe, setRpe] = useState(workout?.rpe != null ? String(workout.rpe) : "");
   const [notes, setNotes] = useState(workout?.notes ?? "");
+  /** Benchmarks to record from the splits when this saves (catalog keys). */
+  const [record, setRecord] = useState<string[]>([]);
   const [repeating, setRepeating] = useState(false);
   const [repeat, setRepeat] = useState<RepeatInput>(() => ({ weekdays: [parseISO(date).getDay()], every: 1, weeks: 12 }));
   const canRepeat = !workout && status === "planned";
@@ -475,6 +489,11 @@ export function WorkoutForm({
       setError(`Can't read ${[...new Set(bad)].join(", ").toLowerCase()}. Try minutes (45), 1h30 or 30m.`);
       return;
     }
+    const badSplits = showActual ? splitsError(actual) : undefined;
+    if (badSplits) {
+      setError(`Splits: ${badSplits}`);
+      return;
+    }
     const input: WorkoutInput = {
       id: workout?.id,
       originalDate: workout?.date,
@@ -509,12 +528,16 @@ export function WorkoutForm({
       rpe: num(rpe),
       notes: notes.trim() || undefined,
     };
+    // Only benchmarks the splits still cover, and only once it's done.
+    const covered = new Set(splitBenchmarks(type, input.actual?.splits).map((b) => b.key));
+    const recording = DONE_STATUSES.has(status) ? record.filter((k) => covered.has(k)) : [];
     start(async () => {
       try {
         await saveWorkoutAction(
           input,
           canRepeat && repeating ? repeat : undefined,
           savingRoutine ? { name: newRoutineName.trim() } : undefined,
+          recording.length ? recording : undefined,
         );
         onDone();
       } catch (err) {
@@ -787,7 +810,7 @@ export function WorkoutForm({
               </Button>
             )}
           </div>
-          <DetailsFields value={actual} onChange={setActual} units={units} type={type} showHeartRate />
+          <DetailsFields value={actual} onChange={setActual} units={units} type={type} showHeartRate record={record} onRecord={setRecord} />
         </section>
       ) : (
         <section className="space-y-2">

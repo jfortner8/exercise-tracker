@@ -10,11 +10,12 @@ import {
   resolveInput,
   routineName,
   workoutInput,
+  recordSplitsInput,
   type RepeatInput,
   type WorkoutInput,
 } from "@et/core/schemas";
 import { copyOf } from "@et/core/copy-workout";
-import { repeatDates, validTimeZone } from "@et/core/domain";
+import { DONE_STATUSES, repeatDates, validTimeZone } from "@et/core/domain";
 import { cleanExercises, findRoutineByName } from "@et/core/routines";
 import { quickActual, type ExtraAs } from "@et/core/quick-done";
 import { autoTitle, DISTANCE_TYPES } from "@et/core/activities";
@@ -22,6 +23,7 @@ import * as repo from "@/lib/db/repo";
 import { sportMeta } from "@et/core/sports";
 import type { Workout, WorkoutDetails } from "@et/core/types";
 import { ApiError, notFound } from "@/lib/api-error";
+import { recordFromSplits } from "./benchmarks";
 import { syncAfterChange } from "./sync";
 
 /*
@@ -36,9 +38,12 @@ export async function noteSport(sub: string, w: Pick<Workout, "type" | "status">
 /**
  * Save a workout. With `repeat` (new planned workouts only) it is created on each matching day,
  * as separate workouts sharing a seriesId, so each one can be logged, moved or edited on its own.
+ * `recordSplits` names built-in benchmarks (catalog keys) to record from what was done's splits,
+ * linked to this workout.
  */
-export async function saveWorkout(sub: string, raw: WorkoutInput, rawRepeat?: RepeatInput, rawRoutine?: { name: string }) {
+export async function saveWorkout(sub: string, raw: WorkoutInput, rawRepeat?: RepeatInput, rawRoutine?: { name: string }, rawRecord?: string[]) {
   const parsed = workoutInput.parse(raw);
+  const recordKeys = rawRecord == null ? [] : recordSplitsInput.parse(rawRecord);
   const repeat = rawRepeat ? repeatInput.parse(rawRepeat) : undefined;
   const newRoutine = rawRoutine ? routineName.parse(rawRoutine.name) : undefined;
   const strength = parsed.type === "strength";
@@ -48,9 +53,12 @@ export async function saveWorkout(sub: string, raw: WorkoutInput, rawRepeat?: Re
     const list = strength ? cleanExercises(d.exercises) : [];
     const { exercises: _e, ...rest } = d;
     void _e;
+    // Splits are only kept on what was actually done.
+    if (d === parsed.planned) delete rest.splits;
     return list.length ? { ...rest, exercises: list } : Object.keys(rest).length ? rest : undefined;
   };
   if (repeat && (parsed.id || parsed.status !== "planned")) throw new ApiError(400, "Only new planned workouts can repeat");
+  if (recordKeys.length && (repeat || !DONE_STATUSES.has(parsed.status))) throw new ApiError(400, "Record a benchmark once the workout is done");
   // Sport details only belong on sport workouts; a session must be one the sport offers.
   const sportDef = parsed.type === "sport" ? sportMeta(parsed.sport) : undefined;
   const input = {
@@ -88,6 +96,7 @@ export async function saveWorkout(sub: string, raw: WorkoutInput, rawRepeat?: Re
     input.routineName = routine.name;
   }
 
+  let saved: Workout | undefined;
   if (input.id && input.originalDate) {
     const existing = await repo.getWorkout(sub, input.originalDate, input.id);
     if (!existing) throw notFound("Workout");
@@ -105,6 +114,7 @@ export async function saveWorkout(sub: string, raw: WorkoutInput, rawRepeat?: Re
     };
     if (input.date !== keyDate) await repo.moveWorkout(sub, updated, input.date);
     else await repo.saveWorkout(sub, updated);
+    saved = { ...updated, date: input.date };
   } else if (repeat) {
     const { originalDate: _ignored, ...rest } = input;
     void _ignored;
@@ -119,9 +129,11 @@ export async function saveWorkout(sub: string, raw: WorkoutInput, rawRepeat?: Re
   } else {
     const { originalDate: _ignored, ...rest } = input;
     void _ignored;
-    await repo.saveWorkout(sub, { ...rest, id: ulid(), createdAt: now, updatedAt: now });
+    saved = { ...rest, id: ulid(), createdAt: now, updatedAt: now };
+    await repo.saveWorkout(sub, saved);
   }
   await noteSport(sub, input);
+  if (saved && recordKeys.length) await recordFromSplits(sub, saved, recordKeys);
   await syncAfterChange(sub);
 }
 
