@@ -17,6 +17,7 @@ import {
 import { isClock, parseValue, valueLabel, valueToInput } from "@et/core/benchmarks/input";
 import { ClockInput } from "../clock-input";
 import { workoutCategory, type ActivityKey } from "@et/core/activities";
+import type { YourSport } from "@et/core/sports";
 import { suggestLink } from "@et/core/benchmarks/linking";
 import {
   describeIntervals,
@@ -79,6 +80,7 @@ export function DayDrawer({
   benchmarks,
   results,
   recent,
+  sports,
   routines,
   profile,
   onClose,
@@ -96,6 +98,7 @@ export function DayDrawer({
   results: DayResult[];
   /** Most recent activities, offered first in the workout form. */
   recent: ActivityKey[];
+  sports: YourSport[];
   routines: Routine[];
   profile: Profile;
   onClose: () => void;
@@ -145,6 +148,7 @@ export function DayDrawer({
           injuries={injuries}
           presetStatus={preset}
           recent={recent}
+          sports={sports}
           routines={routines}
           onDone={() => edit(null)}
         />

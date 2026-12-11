@@ -11,7 +11,6 @@ import { startTimeIn, zoneAbbr, zoneDiffers, zonedTimeToUtc } from "@et/core/sta
 import { currentInjuries } from "@et/core/injuries";
 import { findRoutineByName, sameExercises } from "@et/core/routines";
 import type { RepeatInput, WorkoutInput } from "@et/core/schemas";
-import { SPORTS, sportMeta } from "@et/core/sports";
 import { WORKOUT_TYPES, type Workout } from "@et/core/types";
 import { badHeartRate, fromDraft, fromExerciseDrafts, splitsError, statusForDay, toDraft, toExerciseDrafts, unreadableDurations } from "@et/core/workout-draft";
 import { formStatuses, STATUS_LABEL } from "@et/core/workout-types";
@@ -21,6 +20,7 @@ import { write } from "@/api/outbox";
 import { useMe } from "@/api/queries";
 import { useSession } from "@/auth/session";
 import { DetailsFields } from "@/screens/workout/DetailsFields";
+import { SportPicker, useSportDef } from "@/screens/workout/SportPicker";
 import { Body, Button, ErrorText, Field, Screen } from "@/ui";
 import { Chips, DateField, MultiChips, Row, SectionTitle, SmallField, SwitchRow, TimeField } from "@/ui/form";
 
@@ -86,6 +86,7 @@ function WorkoutForm({
   const qc = useQueryClient();
   const units = profile.units;
   const { routines, injuries, recent } = data;
+  const yourSports = data.sports ?? [];
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -133,7 +134,8 @@ function WorkoutForm({
   const canSaveRoutine = type === "strength" && !linkedRoutine && primary.length > 0;
   const current = currentInjuries(injuries, day);
   const showInjury = injuryOpen || current.length > 0 || pain.trim() !== "" || injuryId !== "";
-  const sportDef = type === "sport" ? sportMeta(sport) : undefined;
+  const sportListed = useSportDef(sport, sportName);
+  const sportDef = type === "sport" ? sportListed : undefined;
 
   const autoName = autoTitle(
     {
@@ -212,7 +214,7 @@ function WorkoutForm({
       title: title.trim() || autoName,
       autoTitle: !title.trim(),
       location: location.trim() || undefined,
-      ...(type === "sport" ? { sport: sport || undefined, sportName: sport === "other" ? sportName.trim() || undefined : undefined, sportSession: sportSession || undefined } : {}),
+      ...(type === "sport" ? { sport: sport || undefined, sportName: sportName.trim() || undefined, sportSession: sportSession || undefined } : {}),
       ...(type === "dance"
         ? { danceStyle: danceStyle || undefined, danceStyleName: danceStyle === "other" ? danceStyleName.trim() || undefined : undefined, danceSession: danceSession || undefined }
         : {}),
@@ -260,8 +262,16 @@ function WorkoutForm({
       }} />
       {type === "sport" && (
         <>
-          <Chips label="Which sport" options={SPORTS.map((s) => ({ value: s.key, label: `${s.emoji} ${s.label}` }))} value={sport} onChange={(v) => { setSport(v); setSportSession(""); }} />
-          {sport === "other" && <Field label="Sport name" value={sportName} onChangeText={setSportName} placeholder="Squash, padel…" />}
+          <SportPicker
+            sport={sport}
+            sportName={sportName}
+            yours={yourSports}
+            onChange={(c) => {
+              if (c.sport !== sport) setSportSession("");
+              setSport(c.sport);
+              setSportName(c.name ?? "");
+            }}
+          />
           {sportDef && <Chips label="Session" clearable options={sportDef.sessions.map((s) => ({ value: s.key, label: s.label }))} value={sportSession} onChange={setSportSession} />}
         </>
       )}

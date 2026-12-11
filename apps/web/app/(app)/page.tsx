@@ -2,6 +2,7 @@ import { addMonths, addWeeks, format, parseISO } from "date-fns";
 import { Suspense } from "react";
 import { CalendarView } from "@/components/calendar/calendar-view";
 import { recentActivities } from "@et/core/activities";
+import { yourSports } from "@et/core/sports";
 import { eachDay, monthGridRange, weekRange, ymd } from "@et/core/domain";
 import { requireProfile, requireToday } from "@/lib/dal";
 import { firstEntryDate, listRoutines, recentWorkouts } from "@/lib/db/repo";
@@ -57,6 +58,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/">["search
       results={results}
       streak={streak}
       recent={recentActivities(recent)}
+      sports={yourSports(recent)}
       routines={routines}
     />
   );

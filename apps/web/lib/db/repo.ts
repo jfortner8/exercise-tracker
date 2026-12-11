@@ -13,6 +13,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { BENCHMARK_CATALOG } from "@et/core/benchmarks/catalog";
 import { normalizeUnits } from "@et/core/domain";
 import { calendarHabit, profileHabits } from "@et/core/habits";
+import { normalizeSportName } from "@et/core/sports";
 import { env } from "@/lib/env";
 import { boardsFrom, mapLimit, shareOf } from "@et/core/social";
 import type {
@@ -41,6 +42,7 @@ import { db } from "./client";
  *   PK = CLUB#<id>   SK = META | MEMBER#<sub>
  *   PK = CODE#<code> SK = CODE
  *   PK = CAL#<token> SK = CAL   (private calendar-feed link -> { sub })
+ *   PK = SPORTREQ    SK = NAME#<normalized name>   (typed-in sports, see "Sport suggestions")
  */
 const pk = (sub: string) => `USER#${sub}`;
 const T = () => env.tableName;
@@ -808,6 +810,53 @@ export async function deleteUserItems(sub: string): Promise<number> {
 /** Retires a friend code or a calendar-feed link outright (account deletion). */
 export const deleteFriendCode = (code: string) => db().send(new DeleteCommand({ TableName: T(), Key: codeKey(code) }));
 export const deleteCalendarLink = (token: string) => db().send(new DeleteCommand({ TableName: T(), Key: calKey(token) }));
+
+// ---------- Sport suggestions ----------
+/*
+ * Names typed for "Other" sports, counted across everyone so popular ones can be added to the list.
+ * One partition, so listing is a single query. `users` holds keyed hashes of who typed it, never
+ * the user id itself, and stops growing at a cap (the count is then "at least").
+ */
+const SPORT_REQ_CAP = 500;
+
+export const noteSportName = (userHash: string, normalized: string, name: string, at: string) =>
+  db()
+    .send(
+      new UpdateCommand({
+        TableName: T(),
+        Key: { PK: "SPORTREQ", SK: `NAME#${normalized}` },
+        UpdateExpression: "ADD #u :u, #n :n SET lastAt = :t",
+        ConditionExpression: "attribute_not_exists(#u) OR size(#u) < :cap OR contains(#u, :h)",
+        ExpressionAttributeNames: { "#u": "users", "#n": "names" },
+        ExpressionAttributeValues: { ":u": new Set([userHash]), ":h": userHash, ":n": new Set([name]), ":t": at, ":cap": SPORT_REQ_CAP },
+      }),
+    )
+    .catch((e: Error) => {
+      if (e.name !== "ConditionalCheckFailedException") throw e;
+    });
+
+export interface SportSuggestion {
+  normalized: string;
+  /** How it was spelled, each way at most once. */
+  names: string[];
+  /** How many people typed it. */
+  users: number;
+  lastAt: string;
+}
+
+/** Every typed-in sport name, most people first. */
+export async function listSportSuggestions(): Promise<SportSuggestion[]> {
+  const items = await queryAll<{ users?: Set<string>; names?: Set<string>; lastAt: string }>({
+    KeyConditionExpression: "PK = :p",
+    ExpressionAttributeValues: { ":p": "SPORTREQ" },
+  });
+  return items
+    .map((it) => {
+      const names = [...(it.names ?? [])];
+      return { normalized: normalizeSportName(names[0] ?? ""), names, users: it.users?.size ?? 0, lastAt: it.lastAt };
+    })
+    .sort((a, b) => b.users - a.users || b.lastAt.localeCompare(a.lastAt));
+}
 
 async function putAll(items: Record<string, unknown>[]) {
   for (let i = 0; i < items.length; i += 25) {

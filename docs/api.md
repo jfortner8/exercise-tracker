@@ -45,7 +45,7 @@ None of these need a token. They share a limit of 30 attempts per 10 minutes per
 ### Calendar
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/calendar?from=yyyy-MM-dd&to=yyyy-MM-dd` | → `{ from, to, today, startDate, workouts, days, injuries, benchmarks, results, routines, recent }`. At most 62 days per call |
+| GET | `/calendar?from=yyyy-MM-dd&to=yyyy-MM-dd` | → `{ from, to, today, startDate, workouts, days, injuries, benchmarks, results, routines, recent, sports }`. `sports` lists the sports played most lately (`YourSport` in `@et/core/sports`) for the sport picker. At most 62 days per call |
 | GET | `/days/:date/workouts` | → `{ workouts }` |
 
 ### Workouts
@@ -99,7 +99,8 @@ None of these need a token. They share a limit of 30 attempts per 10 minutes per
 ### Sports, race distances and weight
 | Method | Path | Body → Response |
 |---|---|---|
-| GET | `/sports` | → `{ year, tallies }`: completed sessions per sport (`SportTally` in `@et/core/sports`). `thisYear` counts `year`, where the user is |
+| GET | `/sports` | → `{ year, tallies }`: completed sessions per sport (`SportTally` in `@et/core/sports`). `thisYear` counts `year`, where the user is. Other sports whose typed name is a listed sport's name count as that sport |
+| GET | `/sports/catalog` | → `{ categories, sports }`: the sport list the picker offers (`SportCatalogResponse`). Clients use it over the list they were built with, so a sport added on the server shows up without an app update |
 | GET | `/race-distances` | → `{ year, sports }`: how many times each common race distance was covered, per sport (running, swimming, cycling, rowing). Each completed workout counts once, for the longest race distance it reaches, with 2% slack (`raceTallies` in `@et/core/race-distances`). Each distance has `total`, `thisYear` and its `workouts`, newest first |
 | GET | `/weight` | → `{ trackWeight, today, series }`: weigh-ins in kg, oldest first, each with its 7-day average (`WeightPoint` in `@et/core/weight`). Empty while tracking is off. Weigh-ins are saved with `PUT /days/:date { weightKg }` |
 

@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { activityMeta, applyActivity, blockMetrics, recentActivities, workoutCategory } from "./activities";
-import { SPORTS, sportCategory, sportTallies } from "./sports";
+import {
+  normalizeSportName,
+  resolveSport,
+  searchSports,
+  SPORT_CATEGORIES,
+  SPORT_KEY_RE,
+  SPORTS,
+  sportCategory,
+  sportInfo,
+  sportName,
+  sportsByCategory,
+  sportTallies,
+  yourSports,
+} from "./sports";
 import { autoTitle, titleIsAuto } from "./activities";
 import type { Units, Workout } from "./types";
 
@@ -74,6 +87,75 @@ describe("sports", () => {
       { label: "Practice", plural: "practices", count: 1 },
     ]);
     expect(padel).toMatchObject({ label: "Padel", total: 1 });
+  });
+
+  it("every listed sport has a category that's shown, and keys are unique slugs", () => {
+    const shown = new Set(SPORT_CATEGORIES.map((c) => c.key));
+    expect(SPORTS.filter((s) => s.key !== "other").every((s) => shown.has(s.category))).toBe(true);
+    expect(new Set(SPORTS.map((s) => s.key)).size).toBe(SPORTS.length);
+    expect(SPORTS.every((s) => SPORT_KEY_RE.test(s.key))).toBe(true);
+    expect(sportsByCategory().flatMap((c) => c.sports).length).toBe(SPORTS.length - 1); // all but Other
+  });
+
+  it("searches labels, words and aliases", () => {
+    expect(searchSports("ping")[0].key).toBe("table-tennis");
+    expect(searchSports("mma")[0].key).toBe("combat");
+    expect(searchSports("tennis").map((s) => s.key)).toEqual(["tennis", "table-tennis", "padel"]); // padel: "paddle tennis"
+    expect(searchSports("foot").map((s) => s.key)).toEqual(["american-football", "flag-football", "rugby", "soccer"]);
+    expect(searchSports("spikeball")).toEqual([]);
+    expect(searchSports("pickle")[0].key).toBe("pickleball");
+    expect(searchSports("hockey").map((s) => s.key)).toEqual(["hockey", "field-hockey"]);
+    expect(searchSports("").length).toBe(SPORTS.length - 1);
+  });
+
+  it("folds a typed name that's a listed sport's name into it, but not an alias", () => {
+    expect(normalizeSportName(" Pickle-Ball ")).toBe("pickleball");
+    expect(resolveSport({ sport: "other", sportName: "table-tennis ", sportSession: "match" })).toEqual({
+      sport: "table-tennis",
+      sportName: "Table tennis",
+      sportSession: "match",
+    });
+    // Padel offers matches, but a padel "game" logged under Other still reads as one.
+    expect(sportCategory({ sport: "other", sportName: "padel", sportSession: "game" })).toBe("Padel game");
+    expect(sportCategory({ sport: "padel", sportSession: "nope" })).toBe("Padel");
+    expect(resolveSport({ sport: "other", sportName: "MMA" })).toEqual({ sport: "other", sportName: "MMA" });
+    expect(resolveSport({ sport: "other", sportName: "Spikeball" }).sport).toBe("other");
+    // Logged as Other before pickleball was listed: now it's pickleball.
+    expect(resolveSport({ sport: "other", sportName: "Pickle ball", sportSession: "practice" })).toEqual({
+      sport: "pickleball",
+      sportName: "Pickleball",
+      sportSession: "practice",
+    });
+    const ws = [
+      w({ date: "2026-11-01", type: "sport", sport: "table-tennis" }),
+      w({ date: "2026-11-02", type: "sport", sport: "other", sportName: "Table  Tennis" }),
+    ];
+    expect(sportTallies(ws, "2026")).toMatchObject([{ key: "table-tennis", label: "Table tennis", total: 2 }]);
+  });
+
+  it("a sport this build doesn't know still shows and tallies under its stored name", () => {
+    const x = { sport: "sepak-takraw", sportName: "Sepak takraw", sportSession: "game" };
+    expect(sportName(x)).toBe("Sepak takraw");
+    expect(sportCategory(x)).toBe("Sepak takraw game");
+    expect(sportInfo({ sport: "sepak-takraw" })).toMatchObject({ label: "Sepak takraw", emoji: "🏅" });
+    expect(workoutCategory({ type: "sport", ...x })).toEqual({ emoji: "🏅", label: "Sepak takraw game" });
+    const ws = [w({ date: "2026-11-01", type: "sport", ...x }), w({ date: "2026-11-02", type: "sport", ...x })];
+    expect(sportTallies(ws, "2026")).toMatchObject([{ key: "sepak-takraw", label: "Sepak takraw", total: 2 }]);
+  });
+
+  it("your sports: most played first, typed names grouped by name", () => {
+    const ws = [
+      w({ date: "2026-11-01", type: "sport", sport: "tennis" }),
+      w({ date: "2026-11-02", type: "sport", sport: "other", sportName: "Spikeball" }),
+      w({ date: "2026-11-03", type: "sport", sport: "other", sportName: "spike ball" }),
+      w({ date: "2026-11-04", type: "sport", sport: "soccer", status: "planned" }),
+      w({ date: "2026-11-05", type: "run" }),
+    ];
+    expect(yourSports(ws)).toEqual([
+      { sport: "other", name: "Spikeball", label: "Spikeball", emoji: "🏅" },
+      { sport: "soccer", name: undefined, label: "Soccer", emoji: "⚽" },
+      { sport: "tennis", name: undefined, label: "Tennis", emoji: "🎾" },
+    ]);
   });
 });
 
