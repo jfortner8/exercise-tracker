@@ -1,6 +1,6 @@
 import { detailsDurationSec, distanceUnit, DONE_STATUSES, formatDistance, formatDuration, metersToDisplay } from "./domain";
 import { danceCategory } from "./dance";
-import { sportCategory, sportMeta } from "./sports";
+import { sportCategory, sportInfo } from "./sports";
 import type { Units, Workout, WorkoutDetails, WorkoutType } from "./types";
 import { TYPE_META } from "./workout-types";
 
@@ -16,7 +16,7 @@ export function activityKey(w: Pick<Workout, "type" | "sport">): ActivityKey {
 
 export function activityMeta(key: ActivityKey): { label: string; emoji: string } {
   if (key.startsWith("sport:")) {
-    const s = sportMeta(key.slice(6));
+    const s = sportInfo({ sport: key.slice(6) });
     if (s) return { label: s.label, emoji: s.emoji };
   }
   const t = TYPE_META[key as WorkoutType];
@@ -48,7 +48,7 @@ type CategoryFields = Pick<Workout, "type" | "sport" | "sportName" | "sportSessi
 export function workoutCategory(w: CategoryFields) {
   if (w.type === "sport") {
     const label = sportCategory(w);
-    if (label) return { emoji: sportMeta(w.sport)?.emoji ?? TYPE_META.sport.emoji, label };
+    if (label) return { emoji: sportInfo(w)?.emoji ?? TYPE_META.sport.emoji, label };
   }
   if (w.type === "dance") {
     const label = danceCategory(w);
@@ -131,7 +131,7 @@ export function blockMetrics(w: Workout, units: Units): string | undefined {
  */
 export function tileLines(w: Workout, units: Units): string[] {
   if (w.type === "sport") {
-    const s = sportMeta(w.sport)?.sessions.find((x) => x.key === w.sportSession);
+    const s = sportInfo(w)?.sessions.find((x) => x.key === w.sportSession);
     return s ? [s.label] : [];
   }
   const d = DONE_STATUSES.has(w.status) ? (w.actual ?? w.planned) : w.planned;

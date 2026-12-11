@@ -20,7 +20,7 @@ import { cleanExercises, findRoutineByName } from "@et/core/routines";
 import { quickActual, type ExtraAs } from "@et/core/quick-done";
 import { autoTitle, DISTANCE_TYPES } from "@et/core/activities";
 import * as repo from "@/lib/db/repo";
-import { sportMeta } from "@et/core/sports";
+import { resolveSport, sportInfo, sportMeta } from "@et/core/sports";
 import type { Workout, WorkoutDetails } from "@et/core/types";
 import { ApiError, notFound } from "@/lib/api-error";
 import { recordFromSplits } from "./benchmarks";
@@ -60,7 +60,11 @@ export async function saveWorkout(sub: string, raw: WorkoutInput, rawRepeat?: Re
   if (repeat && (parsed.id || parsed.status !== "planned")) throw new ApiError(400, "Only new planned workouts can repeat");
   if (recordKeys.length && (repeat || !DONE_STATUSES.has(parsed.status))) throw new ApiError(400, "Record a benchmark once the workout is done");
   // Sport details only belong on sport workouts; a session must be one the sport offers.
-  const sportDef = parsed.type === "sport" ? sportMeta(parsed.sport) : undefined;
+  // "Other: Pickleball" becomes pickleball once it's listed. A key this build doesn't know is kept,
+  // with its name, as "Other" is.
+  const sport = parsed.type === "sport" && parsed.sport ? resolveSport(parsed) : undefined;
+  const sportDef = sport ? sportInfo(sport) : undefined;
+  const listed = sportDef && sportDef.key !== "other" && sportMeta(sportDef.key);
   const input = {
     ...parsed,
     // A start time keeps the zone it was entered in; one without falls back to the profile's.
@@ -70,8 +74,9 @@ export async function saveWorkout(sub: string, raw: WorkoutInput, rawRepeat?: Re
         : (await repo.getProfile(sub))?.timeZone
       : undefined,
     sport: sportDef?.key,
-    sportName: sportDef?.key === "other" ? parsed.sportName || undefined : undefined,
-    sportSession: sportDef?.sessions.some((s) => s.key === parsed.sportSession) ? parsed.sportSession : undefined,
+    // A listed sport keeps its label too, so a client that doesn't know the key yet can still name it.
+    sportName: listed ? listed.label : sport?.sportName || undefined,
+    sportSession: sportDef?.sessions.some((s) => s.key === sport?.sportSession) ? sport?.sportSession : undefined,
     // Dance style and session only belong on dance workouts.
     danceStyle: parsed.type === "dance" ? parsed.danceStyle : undefined,
     danceStyleName: parsed.type === "dance" && parsed.danceStyle === "other" ? parsed.danceStyleName || undefined : undefined,

@@ -4,7 +4,7 @@ import { START_TIME_RE } from "./domain";
 import { GOAL_NAME_MAX, MAX_GOALS } from "./goals";
 import { HABIT_KINDS, HABITS } from "./habits";
 import { MAX_EXERCISES } from "./routines";
-import { SPORTS } from "./sports";
+import { SPORT_KEY_RE } from "./sports";
 import {
   BENCHMARK_CATEGORIES,
   DISTANCE_UNITS,
@@ -25,7 +25,6 @@ export const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const id = z.string().min(1).max(64);
 export const timeZoneName = z.string().max(64).regex(/^[A-Za-z0-9/_+-]+$/);
 const secs = z.number().nonnegative().max(60 * 60 * 48).optional();
-const SPORT_KEYS = SPORTS.map((s) => s.key) as [string, ...string[]];
 const DANCE_STYLE_KEYS = DANCE_STYLES.map((s) => s.key) as [string, ...string[]];
 const DANCE_SESSION_KEYS = DANCE_SESSIONS.map((s) => s.key) as [string, ...string[]];
 
@@ -83,7 +82,8 @@ export const workoutInput = z.object({
   title: z.string().trim().min(1).max(200),
   autoTitle: z.boolean().optional(),
   location: z.string().trim().max(200).optional(),
-  sport: z.enum(SPORT_KEYS).optional(),
+  // Any slug, not just this build's list, so a sport added later still saves.
+  sport: z.string().regex(SPORT_KEY_RE).optional(),
   sportName: z.string().trim().max(60).optional(),
   sportSession: z.string().max(40).optional(),
   danceStyle: z.enum(DANCE_STYLE_KEYS).optional(),
